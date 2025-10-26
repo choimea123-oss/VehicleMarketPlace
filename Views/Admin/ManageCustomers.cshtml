@@ -1,0 +1,199 @@
+@model IEnumerable<FinalWebSite.Models.Customer>
+
+@{
+    ViewData["Title"] = "Manage Customers";
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-0 text-gray-800">
+                        <i class="fas fa-user-friends"></i> Manage Customers
+                    </h1>
+                    <p class="text-muted">Manage and monitor all customer accounts</p>
+                </div>
+                <a href="/Admin/Dashboard" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-4 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Total Customers
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                @((Model?.Count()) ?? 0)
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-users fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-4 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                With Purchases
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                @((Model?.Count(c => c.PurchaseCount > 0)) ?? 0)
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-shopping-cart fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-4 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                New Customers
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                @((Model?.Count(c => c.CreatedAt > DateTime.UtcNow.AddDays(-30))) ?? 0)
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-user-plus fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Customers Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header py-3 bg-light">
+                    <h6 class="m-0 font-weight-bold text-dark">
+                        <i class="fas fa-table"></i> All Customers
+                    </h6>
+                </div>
+                <div class="card-body">
+                    @if (Model != null && Model.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-bordered text-center align-middle" id="customersTable" width="100%" cellspacing="0">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Name</th>
+                                        <th>Email</th>
+                                        <th>Phone</th>
+                                        <th>Address</th>
+                                        <th>Purchases</th>
+                                        <th>Created</th>
+                                        <th>Last Purchase</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var customer in Model)
+                                    {
+                                        <tr>
+                                            <td>@customer.Id</td>
+                                            <td>@customer.Name</td>
+                                            <td>@customer.Email</td>
+                                            <td>@customer.Phone</td>
+                                            <td>@customer.Address</td>
+                                            <td>
+                                                <span class="badge @(customer.PurchaseCount > 0 ? "bg-success" : "bg-secondary")">
+                                                    @customer.PurchaseCount purchases
+                                                </span>
+                                            </td>
+                                            <td>@customer.CreatedAt.ToString("MMM dd, yyyy")</td>
+                                            <td>
+                                                @(customer.LastPurchaseDate.HasValue ? customer.LastPurchaseDate.Value.ToString("MMM dd, yyyy") : "Never")
+                                            </td>
+                                            <td>
+                                                <span class="badge @(customer.IsActive ? "bg-success" : "bg-secondary")">
+                                                    @(customer.IsActive ? "Active" : "Inactive")
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <div class="btn-group" role="group">
+                                                    <a href="/Admin/ViewCustomer/@customer.Id" class="btn btn-sm btn-primary">
+                                                        <i class="fas fa-eye"></i> View
+                                                    </a>
+                                                    <form method="post" asp-action="ToggleCustomerActive" asp-controller="Admin" class="d-inline" onsubmit="return confirm('Activate this customer?')">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="customerId" value="@customer.Id" />
+                                                        <input type="hidden" name="mode" value="activate" />
+                                                        <button type="submit" class="btn btn-sm btn-success" @(customer.IsActive ? "disabled" : null)>
+                                                            <i class="fas fa-check"></i> Activate
+                                                        </button>
+                                                    </form>
+                                                    <form method="post" asp-action="ToggleCustomerActive" asp-controller="Admin" class="d-inline" onsubmit="return confirm('Deactivate this customer?')">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="customerId" value="@customer.Id" />
+                                                        <input type="hidden" name="mode" value="deactivate" />
+                                                        <button type="submit" class="btn btn-sm btn-warning" @(!customer.IsActive ? "disabled" : null)>
+                                                            <i class="fas fa-ban"></i> Deactivate
+                                                        </button>
+                                                    </form>
+                                                    <form method="post" asp-action="DeleteCustomer" asp-controller="Admin" class="d-inline" onsubmit="return confirm('Delete this customer? This action cannot be undone.')">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="customerId" value="@customer.Id" />
+                                                        <button type="submit" class="btn btn-sm btn-danger">
+                                                            <i class="fas fa-trash"></i> Delete
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="fas fa-users fa-3x text-gray-300 mb-3"></i>
+                            <h5 class="text-gray-500">No customers found</h5>
+                            <p class="text-gray-400">There are currently no customer accounts in the system.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            $('#customersTable').DataTable({
+                "pageLength": 25,
+                "order": [[0, "desc"]],
+                "columnDefs": [
+                    { "orderable": false, "targets": [5] }
+                ]
+            });
+        });
+    </script>
+}

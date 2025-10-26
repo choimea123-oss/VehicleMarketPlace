@@ -1,0 +1,192 @@
+@model FinalWebSite.Models.OwnerProfile
+
+@{
+    ViewData["Title"] = "Register as Owner";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-7">
+            <div class="card shadow-lg border-0 mt-4 mb-5">
+                <div class="card-header text-center" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                    <h3 class="mb-0">
+                        <i class="fas fa-store"></i> Register as Vehicle Owner
+                    </h3>
+                </div>
+                <div class="card-body p-4">
+                    <form method="post" asp-action="RegisterOwner" asp-controller="Account" enctype="multipart/form-data">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Name" class="form-label">
+                                    <i class="fas fa-user"></i> Full Name
+                                </label>
+                                <input asp-for="Name" class="form-control" placeholder="Enter your full name" required />
+                                <span asp-validation-for="Name" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Email" class="form-label">
+                                    <i class="fas fa-envelope"></i> Email Address
+                                </label>
+                                <input asp-for="Email" class="form-control" type="email" placeholder="your@gmail.com" required pattern="^[a-zA-Z0-9._%+-]+@@gmail\.com$" title="Please enter a valid Gmail address (e.g., yourname@gmail.com)" />
+                                <span asp-validation-for="Email" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Password" class="form-label">
+                                    <i class="fas fa-lock"></i> Password
+                                </label>
+                                <input asp-for="Password" class="form-control" type="password" placeholder="Create a strong password" required minlength="6" pattern="^(?=.*[0-9])(?=.*[^A-Za-z0-9]).{6,}$" title="Min 6 characters with at least 1 number and 1 special character" />
+                                <span asp-validation-for="Password" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Phone" class="form-label">
+                                    <i class="fas fa-phone"></i> Phone Number
+                                </label>
+                                <input asp-for="Phone" class="form-control" type="tel" placeholder="09XX XXX XXXX" />
+                                <span asp-validation-for="Phone" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="CompanyName">
+                                <i class="fas fa-building"></i> Company Name
+                            </label>
+                            <input type="text" id="CompanyName" name="CompanyName" class="form-control" placeholder="Enter your company name" required />
+                            <div class="form-text">Enter your company name. If it does not exist, it will be created.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="CompanyAddress">
+                                <i class="fas fa-map-marker-alt"></i> Company Address
+                            </label>
+                            <input type="text" id="CompanyAddress" name="CompanyAddress" class="form-control" placeholder="Enter your company address" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="FbPageLink" class="form-label">
+                                <i class="fab fa-facebook"></i> Facebook Page Link (Optional)
+                            </label>
+                            <input asp-for="FbPageLink" class="form-control" type="url" placeholder="https://facebook.com/yourpage" />
+                            <span asp-validation-for="FbPageLink" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="profileImage" class="form-label">
+                                <i class="fas fa-image"></i> Profile Image (Optional)
+                            </label>
+                            <input type="file" class="form-control" id="profileImage" name="profileImage" accept="image/*" />
+                            <div id="imagePreview" class="mt-2"></div>
+                        </div>
+
+                        <!-- Agreement Section -->
+                        <div class="card mb-3" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white;">
+                            <div class="card-body">
+                                <h5 class="card-title">
+                                    <i class="fas fa-handshake"></i> Commission Agreement
+                                </h5>
+                                <p class="mb-2">
+                                    By registering as an owner, you agree to the following terms:
+                                </p>
+                                <ul class="mb-0">
+                                    <li>Commission rate: <strong>2% of ₱100,000 = ₱2,000</strong> per successful transaction</li>
+                                    <li>Payment due upon completion of each vehicle sale</li>
+                                    <li>Weekly and monthly commission reminders will be sent</li>
+                                    <li>Your account requires admin verification before activation</li>
+                                    <li>You must maintain accurate vehicle information and pricing</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="form-check mb-4">
+                            <input class="form-check-input" type="checkbox" id="agreedToTerms" asp-for="HasAgreedToTerms" value="true" required />
+                            <label class="form-check-label" for="agreedToTerms">
+                                <strong>I have read and agree to the commission terms and conditions</strong>
+                            </label>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-user-plus"></i> Register as Owner
+                            </button>
+                            <a href="/Account/Login" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left"></i> Back to Login
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Info Card -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-body">
+                    <h6 class="text-muted mb-3">
+                        <i class="fas fa-info-circle"></i> What happens after registration?
+                    </h6>
+                    <ol class="small mb-0">
+                        <li>Your application will be submitted to the admin team</li>
+                        <li>Admin will verify your information and company details</li>
+                        <li>You'll receive an email notification about your approval status</li>
+                        <li>Once approved, you can login and start managing your vehicle inventory</li>
+                        <li>You'll have access to add vehicles, process payments, and track commissions</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Admin Confirmation Modal -->
+<div class="modal fade" id="adminConfirmModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Registration Submitted</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        Your registration has been received. Please wait for admin verification. You will be notified once approved.
+      </div>
+      <div class="modal-footer">
+        <a href="/Account/Login" class="btn btn-primary">Go to Login</a>
+      </div>
+    </div>
+  </div>
+  </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Image preview
+        document.getElementById('profileImage').addEventListener('change', function(e) {
+            const preview = document.getElementById('imagePreview');
+            preview.innerHTML = '';
+            
+            const file = e.target.files[0];
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.createElement('img');
+                    img.src = e.target.result;
+                    img.className = 'img-thumbnail';
+                    img.style.maxWidth = '200px';
+                    img.style.maxHeight = '200px';
+                    preview.appendChild(img);
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Show admin confirmation modal after successful submit
+        (function() {
+            var show = '@(ViewBag.ShowAdminConfirm == true ? "1" : "0")' === '1';
+            if (show) {
+                const modal = new bootstrap.Modal(document.getElementById('adminConfirmModal'));
+                modal.show();
+            }
+        })();
+    </script>
+}

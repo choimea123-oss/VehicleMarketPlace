@@ -1,0 +1,424 @@
+@model FinalWebSite.Models.Unit
+
+@{
+    ViewData["Title"] = "Edit Vehicle";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card shadow-lg border-0 mt-4 mb-5">
+                <div class="card-header text-center" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                    <h3 class="mb-0">
+                        <i class="fas fa-edit"></i> Edit Vehicle
+                    </h3>
+                </div>
+                <div class="card-body p-4">
+                    <form method="post" asp-action="EditUnit" asp-controller="Owner" enctype="multipart/form-data" id="editUnitForm">
+                        <input type="hidden" asp-for="Id" />
+                        <input type="hidden" asp-for="OwnerId" />
+                        <input type="hidden" asp-for="CompanyId" />
+                        <input type="hidden" asp-for="CreatedAt" />
+                        <input type="hidden" asp-for="ImageUrls" id="existingImages" />
+                        
+                        <!-- Basic Information -->
+                        <h5 class="text-gradient-primary mb-3">
+                            <i class="fas fa-info-circle"></i> Basic Information
+                        </h5>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="VehicleName" class="form-label">
+                                    <i class="fas fa-car"></i> Vehicle Name *
+                                </label>
+                                <input asp-for="VehicleName" class="form-control" required />
+                                <span asp-validation-for="VehicleName" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-3 mb-3">
+                                <label asp-for="Model" class="form-label">
+                                    <i class="fas fa-tag"></i> Model *
+                                </label>
+                                <input asp-for="Model" class="form-control" required />
+                                <span asp-validation-for="Model" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-3 mb-3">
+                                <label asp-for="Variant" class="form-label">
+                                    <i class="fas fa-star"></i> Variant
+                                </label>
+                                <input asp-for="Variant" class="form-control" />
+                                <span asp-validation-for="Variant" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="Price" class="form-label">
+                                    <i class="fas fa-money-bill-wave"></i> Price (₱) *
+                                </label>
+                                <input asp-for="Price" class="form-control" type="text" inputmode="decimal" required data-format-currency="true" />
+                                <span asp-validation-for="Price" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="StockLevel" class="form-label">
+                                    <i class="fas fa-boxes"></i> Stock Level *
+                                </label>
+                                <input asp-for="StockLevel" class="form-control" type="number" min="0" required />
+                                <span asp-validation-for="StockLevel" class="text-danger"></span>
+                            </div>
+
+                            
+                        </div>
+
+                        <div class="card mb-3">
+                            <div class="card-header bg-light"><strong><i class="fas fa-tags"></i> Discount</strong></div>
+                            <div class="card-body">
+                                <div class="row g-3 align-items-end">
+                                    <div class="col-md-3">
+                                        <label class="form-label"><i class="fas fa-sliders-h"></i> Discount Type</label>
+                                        <select asp-for="DiscountType" class="form-select" id="discountType">
+                                            <option value="None">None</option>
+                                            <option value="Percentage">Percentage</option>
+                                            <option value="Loyalty">Loyalty</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3" id="pctWrap">
+                                        <label asp-for="DiscountPercentage" class="form-label"><i class="fas fa-percent"></i> Discount %</label>
+                                        <input asp-for="DiscountPercentage" class="form-control" type="number" min="0" max="100" step="0.01" />
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label"><i class="fas fa-money-bill"></i> Discount Amount (₱)</label>
+                                        <input class="form-control" id="discountAmount" type="text" inputmode="decimal" data-format-currency="true" placeholder="0.00" readonly />
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label"><i class="fas fa-tag"></i> Final Price (auto)</label>
+                                        <input class="form-control" id="finalPricePreview" type="text" value="₱0.00" readonly />
+                                        <small class="d-block mt-1">
+                                            <span class="text-primary">Price</span> − <span class="text-warning">Discount</span> = <span class="text-success">Final</span>
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label">
+                                <i class="fas fa-align-left"></i> Description
+                            </label>
+                            <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <!-- Technical Specifications -->
+                        <h5 class="text-gradient-primary mb-3">
+                            <i class="fas fa-cogs"></i> Technical Specifications
+                        </h5>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="Mileage" class="form-label">
+                                    <i class="fas fa-tachometer-alt"></i> Mileage (km)
+                                </label>
+                                <input asp-for="Mileage" class="form-control" type="number" />
+                                <span asp-validation-for="Mileage" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="FuelType" class="form-label">
+                                    <i class="fas fa-gas-pump"></i> Fuel Type
+                                </label>
+                                <select asp-for="FuelType" class="form-select">
+                                    <option value="">Select...</option>
+                                    <option value="Gasoline">Gasoline</option>
+                                    <option value="Diesel">Diesel</option>
+                                    <option value="Electric">Electric</option>
+                                    <option value="Hybrid">Hybrid</option>
+                                </select>
+                                <span asp-validation-for="FuelType" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="Transmission" class="form-label">
+                                    <i class="fas fa-cog"></i> Transmission
+                                </label>
+                                <select asp-for="Transmission" class="form-select">
+                                    <option value="">Select...</option>
+                                    <option value="Manual">Manual</option>
+                                    <option value="Automatic">Automatic</option>
+                                    <option value="CVT">CVT</option>
+                                </select>
+                                <span asp-validation-for="Transmission" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-3 mb-3">
+                                <label asp-for="Color" class="form-label">
+                                    <i class="fas fa-palette"></i> Color
+                                </label>
+                                <input asp-for="Color" class="form-control" />
+                                <span asp-validation-for="Color" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-3 mb-3">
+                                <label asp-for="EngineSize" class="form-label">
+                                    <i class="fas fa-engine"></i> Engine Size (L)
+                                </label>
+                                <input asp-for="EngineSize" class="form-control" />
+                                <span asp-validation-for="EngineSize" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-3 mb-3">
+                                <label asp-for="Horsepower" class="form-label">
+                                    <i class="fas fa-bolt"></i> Horsepower
+                                </label>
+                                <input asp-for="Horsepower" class="form-control" type="number" />
+                                <span asp-validation-for="Horsepower" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-3 mb-3">
+                                <label asp-for="SeatingCapacity" class="form-label">
+                                    <i class="fas fa-users"></i> Seating
+                                </label>
+                                <input asp-for="SeatingCapacity" class="form-control" type="number" min="1" />
+                                <span asp-validation-for="SeatingCapacity" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="ChassisNumber" class="form-label">
+                                    <i class="fas fa-hashtag"></i> Chassis Number *
+                                </label>
+                                <input asp-for="ChassisNumber" class="form-control" required />
+                                <span asp-validation-for="ChassisNumber" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="EngineNumber" class="form-label">
+                                    <i class="fas fa-hashtag"></i> Engine Number *
+                                </label>
+                                <input asp-for="EngineNumber" class="form-control" required />
+                                <span asp-validation-for="EngineNumber" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <!-- Existing Images -->
+                        @if (!string.IsNullOrEmpty(Model.ImageUrls))
+                        {
+                            <h5 class="text-gradient-primary mb-3">
+                                <i class="fas fa-images"></i> Current Images
+                            </h5>
+                            <div class="image-gallery mb-3" id="currentImages">
+                                @foreach (var image in Model.ImageUrls.Split(','))
+                                {
+                                    <div class="position-relative d-inline-block m-2">
+                                        <img src="@image" alt="Vehicle" style="width: 150px; height: 150px; object-fit: cover; border-radius: 8px;">
+                                        <button type="button" class="btn btn-danger btn-sm position-absolute top-0 end-0 m-1" onclick="removeImage('@image')">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                }
+                            </div>
+                        }
+
+                        <!-- Add New Images -->
+                        <h5 class="text-gradient-primary mb-3">
+                            <i class="fas fa-plus-circle"></i> Add New Images
+                        </h5>
+
+                        <div class="mb-3">
+                            <label for="newImages" class="form-label">
+                                <i class="fas fa-upload"></i> Upload Additional Images
+                            </label>
+                            <input type="file" class="form-control" id="newImages" name="newImages" accept="image/*" multiple />
+                            <small class="form-text text-muted">
+                                You can add more images (total limit: 10 images)
+                            </small>
+                        </div>
+
+                        <div id="newImagePreview" class="image-gallery mb-3"></div>
+
+                        <hr class="my-4">
+
+                        <!-- Additional Options -->
+                        <h5 class="text-gradient-primary mb-3">
+                            <i class="fas fa-sliders-h"></i> Additional Options
+                        </h5>
+
+
+                        <div class="form-check mb-3">
+                            <input asp-for="VisibleToCustomers" class="form-check-input" type="checkbox" />
+                            <label asp-for="VisibleToCustomers" class="form-check-label">
+                                <i class="fas fa-eye"></i> Make this vehicle visible to customers
+                            </label>
+                        </div>
+
+                        <div class="form-check mb-3">
+                            <input asp-for="IsHidden" class="form-check-input" type="checkbox" />
+                            <label asp-for="IsHidden" class="form-check-label">
+                                <i class="fas fa-eye-slash"></i> Hide this vehicle
+                            </label>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-save"></i> Save Changes
+                            </button>
+                            <a href="/Owner/ManageUnits" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        let removedImages = [];
+
+        // Remove existing image
+        function removeImage(imageUrl) {
+            if (confirm('Are you sure you want to remove this image?')) {
+                removedImages.push(imageUrl);
+                event.target.closest('.position-relative').remove();
+                
+                // Update hidden field
+                const existingImages = document.getElementById('existingImages').value.split(',');
+                const updatedImages = existingImages.filter(img => !removedImages.includes(img));
+                document.getElementById('existingImages').value = updatedImages.join(',');
+            }
+        }
+
+        // Preview new images
+        document.getElementById('newImages').addEventListener('change', function(e) {
+            const preview = document.getElementById('newImagePreview');
+            preview.innerHTML = '';
+            
+            const files = Array.from(e.target.files);
+            const currentImageCount = document.getElementById('existingImages').value.split(',').filter(img => img).length;
+            const maxNew = 10 - currentImageCount;
+            
+            if (files.length > maxNew) {
+                alert(`You can only add ${maxNew} more image(s). Total limit is 10 images.`);
+            }
+            
+            files.slice(0, maxNew).forEach((file, index) => {
+                if (file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const div = document.createElement('div');
+                        div.style.cssText = 'position: relative; display: inline-block; margin: 5px;';
+                        
+                        const img = document.createElement('img');
+                        img.src = e.target.result;
+                        img.style.cssText = 'width: 150px; height: 150px; object-fit: cover; border-radius: 8px; border: 2px solid #28a745;';
+                        
+                        const badge = document.createElement('span');
+                        badge.className = 'badge bg-success';
+                        badge.style.cssText = 'position: absolute; top: 5px; left: 5px;';
+                        badge.textContent = 'NEW';
+                        
+                        div.appendChild(img);
+                        div.appendChild(badge);
+                        preview.appendChild(div);
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        });
+
+        // Live discount calc with Discount Type
+        function sanitizeNumber(str){ return parseFloat((str||'').toString().replace(/,/g,'')) || 0; }
+        function toPeso(n){ 
+            const num = n || 0;
+            if(num % 1 === 0) {
+                return '₱' + num.toLocaleString('en-PH', {minimumFractionDigits:0, maximumFractionDigits:0}); 
+            } else {
+                return '₱' + num.toLocaleString('en-PH', {minimumFractionDigits:2, maximumFractionDigits:2}); 
+            }
+        }
+        function formatCurrencyInput(el){ 
+            const raw = el.value.replace(/,/g,''); 
+            if(raw==='')return; 
+            const num=Number(raw); 
+            if(!isNaN(num)){ 
+                // Remove .00 for whole numbers
+                if(num % 1 === 0) {
+                    el.value = num.toLocaleString('en-PH', {minimumFractionDigits:0, maximumFractionDigits:0}); 
+                } else {
+                    el.value = num.toLocaleString('en-PH', {minimumFractionDigits:2, maximumFractionDigits:2}); 
+                }
+            } 
+        }
+        function recalcDiscount(from){
+            const priceEl = document.querySelector('input[name="Price"]');
+            const pctEl = document.querySelector('input[name="DiscountPercentage"]');
+            const amtEl = document.getElementById('discountAmount');
+            const finalEl = document.getElementById('finalPricePreview');
+            const typeEl = document.getElementById('discountType');
+            const price = sanitizeNumber(priceEl.value);
+            let pct = sanitizeNumber(pctEl.value);
+            let amt = 0;
+            const dtype = (typeEl?.value||'None');
+            if(dtype==='Percentage'){
+                if(from==='pct'){
+                    pct = Math.max(0, Math.min(100, pct));
+                }
+                amt = price * (pct/100);
+                amtEl.value = (amt).toLocaleString('en-PH',{minimumFractionDigits:2, maximumFractionDigits:2});
+            } else if(dtype==='Loyalty') {
+                // Show loyalty discount preview (average 5% for preview)
+                pct = 5.0; // Average loyalty discount for preview
+                amt = price * (pct/100);
+                pctEl.value = '';
+                amtEl.value = (amt).toLocaleString('en-PH',{minimumFractionDigits:2, maximumFractionDigits:2}) + ' (Est.)';
+            } else {
+                // None: reset everything
+                pct = 0;
+                amt = 0;
+                pctEl.value = '';
+                amtEl.value = '0.00';
+            }
+            const finalPrice = Math.max(0, price - amt);
+            finalEl.value = toPeso(finalPrice);
+        }
+        document.querySelector('input[name="Price"]').addEventListener('input', ()=>{ formatCurrencyInput(document.querySelector('input[name="Price"]')); recalcDiscount('pct'); });
+        document.querySelector('input[name="DiscountPercentage"]').addEventListener('input', ()=>recalcDiscount('pct'));
+        document.getElementById('discountType').addEventListener('change', function(){
+            const wrap = document.getElementById('pctWrap');
+            wrap.style.display = (this.value==='Percentage') ? '' : 'none';
+            recalcDiscount('pct');
+        });
+        // init
+        formatCurrencyInput(document.querySelector('input[name="Price"]'));
+        recalcDiscount('pct');
+        document.getElementById('pctWrap').style.display = (document.getElementById('discountType').value==='Percentage') ? '' : 'none';
+
+        // Currency formatting with commas while typing for Price (duplicate removed - using main function above)
+        document.querySelectorAll('[data-format-currency="true"]').forEach(el => {
+            el.addEventListener('input', () => { formatCurrencyInput(el); updateFinalPrice(); });
+            formatCurrencyInput(el);
+        });
+
+        // Sanitize on submit: convert to plain number (no commas)
+        document.getElementById('editUnitForm').addEventListener('submit', (e) => {
+            const priceEl = document.querySelector('input[name="Price"]');
+            if (priceEl) {
+                priceEl.value = priceEl.value.replace(/,/g, '');
+            }
+        });
+    </script>
+}

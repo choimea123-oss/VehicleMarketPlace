@@ -1,0 +1,108 @@
+@model IEnumerable<FinalWebSite.Models.Company>
+
+@{
+    ViewData["Title"] = "Home";
+}
+
+<div class="container-fluid">
+    <!-- Hero Section -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card border-0 shadow-lg" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                <div class="card-body text-center py-5">
+                    <h1 class="display-4 fw-bold mb-3">
+                        <i class="fas fa-car"></i> Welcome to Vehicle Marketplace
+                    </h1>
+                    <p class="lead mb-4">
+                        Discover quality vehicles from trusted dealers in Makilala and Kidapawan
+                    </p>
+                    <div class="d-flex justify-content-center gap-3 flex-wrap">
+                        <a href="/Account/RegisterCustomer" class="btn btn-light btn-lg">
+                            <i class="fas fa-user-plus"></i> Register as Customer
+                        </a>
+                        <a href="/Account/RegisterOwner" class="btn btn-outline-light btn-lg">
+                            <i class="fas fa-store"></i> Register as Owner
+                        </a>
+                        <a href="/Account/Login" class="btn btn-outline-light btn-lg">
+                            <i class="fas fa-sign-in-alt"></i> Login
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Companies Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="text-gradient-primary mb-4">
+                <i class="fas fa-building"></i> Our Partner Companies
+            </h2>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        @if (Model != null && Model.Any())
+        {
+            @foreach (var company in Model)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="company-card">
+                        <div style="width: 100%; height: 200px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 3rem;">
+                            <i class="fas fa-building"></i>
+                        </div>
+                        <div class="card-body">
+                            <h4 class="card-title text-gradient-primary">@company.Name</h4>
+                            <p class="text-muted mb-2">
+                                <i class="fas fa-map-marker-alt"></i> @company.Address
+                            </p>
+                            @if (!string.IsNullOrEmpty(company.Description))
+                            {
+                                <p class="card-text">@company.Description</p>
+                            }
+                            <div class="d-flex justify-content-end align-items-center mt-3">
+                                <a href="/Customer/CompanyVehicles/@company.Id" class="btn btn-primary btn-sm">
+                                    <i class="fas fa-eye"></i> View Vehicles
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="col-12">
+                <div class="alert alert-info text-center">
+                    <i class="fas fa-info-circle"></i> No companies available at the moment.
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Add animation on scroll
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.company-card').forEach(card => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(20px)';
+            card.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+            observer.observe(card);
+        });
+    </script>
+}

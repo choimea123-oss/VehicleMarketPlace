@@ -1,0 +1,95 @@
+@model FinalWebSite.Models.DiscountRule
+
+@{
+    ViewData["Title"] = "Add Discount Rule";
+}
+
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-gradient-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-plus-circle"></i> Add Discount Rule
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <form asp-action="AddDiscountRule" method="post">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="Type" class="form-label">Discount Type</label>
+                                <select id="Type" class="form-select" asp-for="Type" required onchange="toggleFields()">
+                                    <option value="">Select Type</option>
+                                    <option value="Percentage">Percentage</option>
+                                    <option value="Loyalty">Loyalty</option>
+                                </select>
+                                <span asp-validation-for="Type" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="Percentage" class="form-label">Percentage (%)</label>
+                                <input type="number" class="form-control" asp-for="Percentage" min="0" max="100" step="0.01" required />
+                                <span asp-validation-for="Percentage" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3" id="tieredFields" style="display: none;"></div>
+
+                        <div class="row mb-3" id="loyaltyFields" style="display: none;">
+                            <div class="col-md-6">
+                                <label for="MinimumPurchases" class="form-label">Minimum Purchases</label>
+                                <input type="number" class="form-control" asp-for="MinimumPurchases" min="1" />
+                                <small class="text-muted">Number of previous purchases required</small>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="Description" class="form-label">Description</label>
+                            <textarea class="form-control" asp-for="Description" rows="3" placeholder="Optional description for this discount rule"></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" asp-for="IsActive" checked />
+                                <label class="form-check-label" for="IsActive">
+                                    Active
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="/Owner/DiscountRules" class="btn btn-secondary me-md-2">
+                                <i class="fas fa-arrow-left"></i> Back
+                            </a>
+                            <button type="submit" class="btn btn-success">
+                                <i class="fas fa-save"></i> Save Discount Rule
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function toggleFields() {
+            const type = document.getElementById('Type').value;
+            const tieredFields = document.getElementById('tieredFields');
+            const loyaltyFields = document.getElementById('loyaltyFields');
+
+            tieredFields.style.display = 'none';
+            loyaltyFields.style.display = type === 'Loyalty' ? 'block' : 'none';
+
+            // Clear values when switching types
+            if (type !== 'Loyalty') {
+                document.getElementById('MinimumPurchases').value = '';
+            }
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            toggleFields();
+        });
+    </script>
+}

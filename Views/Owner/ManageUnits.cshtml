@@ -1,0 +1,381 @@
+@model IEnumerable<FinalWebSite.Models.Unit>
+
+@{
+    ViewData["Title"] = "Manage Vehicles";
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2 class="text-gradient-primary">
+                <i class="fas fa-car"></i> Manage Vehicles
+            </h2>
+            <p class="text-muted">View, edit, and manage your vehicle inventory</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="/Owner/AddUnit" class="btn btn-success btn-lg">
+                <i class="fas fa-plus-circle"></i> Add New Vehicle
+            </a>
+        </div>
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <input type="text" class="form-control" id="searchInput" placeholder="Search by name, model, or chassis number...">
+                        </div>
+                        <div class="col-md-3">
+                            <select class="form-select" id="stockFilter">
+                                <option value="">All Stock Levels</option>
+                                <option value="high">High Stock</option>
+                                <option value="moderate">Moderate Stock</option>
+                                <option value="low">Low Stock</option>
+                                <option value="out">Out of Stock</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <select class="form-select" id="visibilityFilter">
+                                <option value="">All Vehicles</option>
+                                <option value="visible">Visible to Customers</option>
+                                <option value="hidden">Hidden</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (Model != null && Model.Any())
+    {
+        <div class="row g-4" id="vehicleGrid">
+            @foreach (var unit in Model)
+            {
+                <div class="col-md-6 col-lg-4 vehicle-item" 
+                     data-name="@unit.VehicleName.ToLower()" 
+                     data-model="@unit.Model.ToLower()" 
+                     data-chassis="@unit.ChassisNumber?.ToLower()"
+                     data-stock="@(unit.StockLevel == 0 ? "out" : unit.StockLevel <= 2 ? "low" : unit.StockLevel <= 5 ? "moderate" : "high")"
+                     data-visibility="@(unit.VisibleToCustomers && !unit.IsHidden ? "visible" : "hidden")">
+                    <div class="card shadow-lg border-0 h-100">
+                        @if (!string.IsNullOrEmpty(unit.ImageUrls))
+                        {
+                            var firstImage = unit.ImageUrls.Split(',').FirstOrDefault();
+                            <img src="@firstImage" alt="@unit.VehicleName" style="width: 100%; height: 250px; object-fit: cover; cursor: pointer;" onclick="showImageGallery('@unit.Id', '@unit.ImageUrls')" />
+                        }
+                        else
+                        {
+                            <div style="width: 100%; height: 250px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 3rem;">
+                                <i class="fas fa-car"></i>
+                            </div>
+                        }
+                        
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h5 class="card-title mb-0">@unit.VehicleName</h5>
+                                @if (unit.IsHidden)
+                                {
+                                    <span class="badge bg-secondary">
+                                        <i class="fas fa-eye-slash"></i> Hidden
+                                    </span>
+                                }
+                                else if (!unit.VisibleToCustomers)
+                                {
+                                    <span class="badge bg-warning">
+                                        <i class="fas fa-eye-slash"></i> Not Visible
+                                    </span>
+                                }
+                            </div>
+                            <div class="mb-2">
+                                @if (string.Equals(unit.DiscountType, "Percentage", StringComparison.OrdinalIgnoreCase) && unit.DiscountPercentage.HasValue && unit.DiscountPercentage.Value > 0)
+                                {
+                                    <span class="badge bg-danger mb-1"><i class="fas fa-percent"></i> @unit.DiscountPercentage.Value.ToString("N0")% OFF</span>
+                                }
+                                else if (string.Equals(unit.DiscountType, "Loyalty", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <span class="badge bg-info text-dark mb-1"><i class="fas fa-gift"></i> Loyalty Discount</span>
+                                }
+                                else if (string.Equals(unit.DiscountType, "None", StringComparison.OrdinalIgnoreCase) || string.IsNullOrEmpty(unit.DiscountType))
+                                {
+                                    <span class="badge bg-secondary mb-1"><i class="fas fa-tag"></i> No Discount</span>
+                                }
+                            </div>
+                            
+                            <p class="text-muted mb-2">
+                                <strong>@unit.Model</strong> @unit.Variant
+                            </p>
+                            
+                            <div class="vehicle-price mb-2">
+                                @{
+                                    var culture = new System.Globalization.CultureInfo("en-PH");
+                                    decimal basePrice = unit.Price;
+                                    decimal finalPrice = unit.FinalPrice > 0 ? unit.FinalPrice : basePrice;
+                                    
+                                    // Calculate final price if discount is applied but FinalPrice not set
+                                    if (string.Equals(unit.DiscountType, "Percentage", StringComparison.OrdinalIgnoreCase) && unit.DiscountPercentage.HasValue && unit.DiscountPercentage.Value > 0 && unit.FinalPrice <= 0)
+                                    {
+                                        var discountAmount = Math.Round(basePrice * (unit.DiscountPercentage.Value / 100m), 2);
+                                        finalPrice = Math.Max(0, basePrice - discountAmount);
+                                    }
+                                }
+                                
+                                @if (finalPrice < basePrice)
+                                {
+                                    <span class="text-decoration-line-through text-muted me-2">₱@basePrice.ToString("N2")</span>
+                                    <strong class="text-success">₱@finalPrice.ToString("N2")</strong>
+                                    <small class="text-muted d-block">Final Price</small>
+                                }
+                                else
+                                {
+                                    <strong>₱@basePrice.ToString("N2")</strong>
+                                }
+                            </div>
+                            
+                            <div class="mb-2">
+                                <small class="text-muted">
+                                    <i class="fas fa-calendar"></i> @unit.Year | 
+                                    <i class="fas fa-tachometer-alt"></i> @unit.Mileage km
+                                </small>
+                            </div>
+                            
+                            <div class="mb-3">
+                                @if (unit.StockLevel == 0)
+                                {
+                                    <span class="badge badge-low">
+                                        <i class="fas fa-times-circle"></i> Out of Stock
+                                    </span>
+                                }
+                                else if (unit.StockLevel <= 2)
+                                {
+                                    <span class="badge badge-low">
+                                        <i class="fas fa-exclamation-triangle"></i> Low Stock: @unit.StockLevel
+                                    </span>
+                                }
+                                else if (unit.StockLevel <= 5)
+                                {
+                                    <span class="badge badge-moderate">
+                                        <i class="fas fa-info-circle"></i> Moderate: @unit.StockLevel
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-high">
+                                        <i class="fas fa-check-circle"></i> In Stock: @unit.StockLevel
+                                    </span>
+                                }
+                            </div>
+                            
+                            <div class="d-grid gap-2">
+                                <a href="/Owner/EditUnit/@unit.Id" class="btn btn-primary btn-sm">
+                                    <i class="fas fa-edit"></i> Edit
+                                </a>
+                                <div class="btn-group">
+                                    @if (!unit.IsHidden)
+                                    {
+                                        <button type="button" class="btn btn-warning btn-sm" onclick="confirmHide(@unit.Id, '@unit.VehicleName')">
+                                            <i class="fas fa-eye-slash"></i> Hide
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <form method="post" action="/Owner/UnhideUnit" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@unit.Id" />
+                                            <button type="submit" class="btn btn-success btn-sm">
+                                                <i class="fas fa-eye"></i> Unhide
+                                            </button>
+                                        </form>
+                                    }
+                                    <button type="button" class="btn btn-danger btn-sm" onclick="confirmDelete(@unit.Id, '@unit.VehicleName')">
+                                        <i class="fas fa-trash"></i> Delete
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+        
+        <div id="noResults" class="text-center py-5" style="display: none;">
+            <div style="font-size: 5rem; color: #ccc; margin-bottom: 20px;">
+                <i class="fas fa-search"></i>
+            </div>
+            <h4 class="text-muted">No vehicles found</h4>
+            <p class="text-muted">Try adjusting your search or filters</p>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow-lg border-0">
+                    <div class="card-body text-center py-5">
+                        <div style="font-size: 5rem; color: #ccc; margin-bottom: 20px;">
+                            <i class="fas fa-car"></i>
+                        </div>
+                        <h3 class="text-muted">No Vehicles Yet</h3>
+                        <p class="text-muted">Start building your inventory by adding your first vehicle.</p>
+                        <a href="/Owner/AddUnit" class="btn btn-success btn-lg mt-3">
+                            <i class="fas fa-plus-circle"></i> Add Your First Vehicle
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Hide Confirmation Modal -->
+<div class="modal fade" id="hideModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); color: white;">
+                <h5 class="modal-title">
+                    <i class="fas fa-eye-slash"></i> Hide Vehicle
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="hideModalBody"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" asp-action="HideUnit" asp-controller="Owner" id="hideForm">
+                    <input type="hidden" name="id" id="hideUnitId" />
+                    <button type="submit" class="btn btn-warning">
+                        <i class="fas fa-eye-slash"></i> Yes, Hide
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header" style="background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%); color: white;">
+                <h5 class="modal-title">
+                    <i class="fas fa-trash"></i> Delete Vehicle
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="deleteModalBody"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" asp-action="DeleteUnit" asp-controller="Owner" id="deleteForm">
+                    <input type="hidden" name="id" id="deleteUnitId" />
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash"></i> Yes, Delete
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Search and filter functionality
+        const searchInput = document.getElementById('searchInput');
+        const stockFilter = document.getElementById('stockFilter');
+        const visibilityFilter = document.getElementById('visibilityFilter');
+        const vehicleItems = document.querySelectorAll('.vehicle-item');
+        const noResults = document.getElementById('noResults');
+
+        function filterVehicles() {
+            const searchTerm = searchInput.value.toLowerCase();
+            const stockValue = stockFilter.value;
+            const visibilityValue = visibilityFilter.value;
+            let visibleCount = 0;
+
+            vehicleItems.forEach(item => {
+                const name = item.dataset.name;
+                const model = item.dataset.model;
+                const chassis = item.dataset.chassis || '';
+                const stock = item.dataset.stock;
+                const visibility = item.dataset.visibility;
+
+                const matchesSearch = !searchTerm || 
+                    name.includes(searchTerm) || 
+                    model.includes(searchTerm) || 
+                    chassis.includes(searchTerm);
+                
+                const matchesStock = !stockValue || stock === stockValue;
+                const matchesVisibility = !visibilityValue || visibility === visibilityValue;
+
+                if (matchesSearch && matchesStock && matchesVisibility) {
+                    item.style.display = '';
+                    visibleCount++;
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+
+            noResults.style.display = visibleCount === 0 ? 'block' : 'none';
+        }
+
+        searchInput.addEventListener('input', filterVehicles);
+        stockFilter.addEventListener('change', filterVehicles);
+        visibilityFilter.addEventListener('change', filterVehicles);
+
+        // Hide confirmation
+        function confirmHide(id, name) {
+            document.getElementById('hideUnitId').value = id;
+            document.getElementById('hideModalBody').innerHTML = `
+                <p>Are you sure you want to hide this vehicle?</p>
+                <div class="alert alert-warning">
+                    <strong>${name}</strong>
+                </div>
+                <p class="text-muted small">
+                    <i class="fas fa-info-circle"></i> Hidden vehicles won't be visible to customers but will remain in your inventory.
+                </p>
+            `;
+            const modal = new bootstrap.Modal(document.getElementById('hideModal'));
+            modal.show();
+        }
+
+        // Delete confirmation
+        function confirmDelete(id, name) {
+            document.getElementById('deleteUnitId').value = id;
+            document.getElementById('deleteModalBody').innerHTML = `
+                <p>Are you sure you want to <strong>permanently delete</strong> this vehicle?</p>
+                <div class="alert alert-danger">
+                    <strong>${name}</strong>
+                </div>
+                <p class="text-muted small">
+                    <i class="fas fa-exclamation-triangle"></i> This action cannot be undone!
+                </p>
+            `;
+            const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+            modal.show();
+        }
+
+        // Image gallery
+        function showImageGallery(unitId, imageUrls) {
+            const images = imageUrls.split(',');
+            // Implement image gallery modal here
+            alert('Image gallery for unit ' + unitId);
+        }
+
+        // Animate cards on load
+        document.addEventListener('DOMContentLoaded', function() {
+            const cards = document.querySelectorAll('.vehicle-item .card');
+            cards.forEach((card, index) => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(20px)';
+                
+                setTimeout(() => {
+                    card.style.transition = 'all 0.5s ease';
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                }, index * 50);
+            });
+        });
+    </script>
+}

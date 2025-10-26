@@ -1,0 +1,105 @@
+@model FinalWebSite.Models.Sale
+
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Receipt</title>
+    <style>
+        body {
+            font-family: monospace;
+            font-size: 12px;
+            width: 58mm;
+        }
+
+        .receipt {
+            padding: 5px;
+        }
+
+        .center {
+            text-align: center;
+        }
+
+        .line {
+            border-top: 1px dashed #000;
+            margin: 5px 0;
+        }
+
+        .info {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .item {
+            display: flex;
+            justify-content: space-between;
+        }
+    </style>
+</head>
+<body>
+    <div class="receipt">
+        <div class="center">
+            <h3>VEHICLE MARKETPLACE</h3>
+            <p>@Model.Owner.Company.Name</p>
+        </div>
+        <div class="line"></div>
+        <div class="info">
+            <span>Owner:</span>
+            <span>@Model.Owner.Name</span>
+        </div>
+        <div class="info">
+            <span>Customer:</span>
+            <span>@Model.Customer.Name</span>
+        </div>
+        <div class="info">
+            <span>Date:</span>
+            <span>@Model.CreatedAt.ToShortDateString()</span>
+        </div>
+        <div class="info">
+            <span>Time:</span>
+            <span>@Model.CreatedAt.ToShortTimeString()</span>
+        </div>
+        <div class="line"></div>
+        <div>
+            <p><strong>Vehicle:</strong> @Model.Unit.VehicleName</p>
+            <p><strong>Chassis:</strong> @Model.Unit.ChassisNumber</p>
+            <p><strong>Engine:</strong> @Model.Unit.EngineNumber</p>
+        </div>
+        <div class="line"></div>
+        <div class="item">
+            <span>Base Price:</span>
+            <span>@Model.Unit.Price.ToString("C", new System.Globalization.CultureInfo("en-PH"))</span>
+        </div>
+        @if (Model.Unit.DiscountPercentage.HasValue)
+        {
+            <div class="item">
+                <span>Discount:</span>
+                <span>-@((Model.Unit.Price * (Model.Unit.DiscountPercentage.Value / 100)).ToString("C", new System.Globalization.CultureInfo("en-PH")))</span>
+            </div>
+        }
+        <div class="line"></div>
+        <div class="item">
+            <span>Subtotal:</span>
+            <span>@Model.TotalAmount.ToString("C", new System.Globalization.CultureInfo("en-PH"))</span>
+        </div>
+        <div class="item">
+            <span>Partial Payment:</span>
+            <span>@Model.PartialPayment.ToString("C", new System.Globalization.CultureInfo("en-PH"))</span>
+        </div>
+        <div class="item">
+            <strong>Balance:</strong>
+            <strong>@Model.RemainingBalance.ToString("C", new System.Globalization.CultureInfo("en-PH"))</strong>
+        </div>
+        <div class="line"></div>
+        <div class="center">
+            <p>Thank you for your purchase!</p>
+        </div>
+    </div>
+    <script>
+        window.print();
+    </script>
+</body>
+</html>

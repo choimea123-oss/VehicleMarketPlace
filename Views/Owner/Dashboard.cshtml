@@ -1,0 +1,289 @@
+@{
+    ViewData["Title"] = "Owner Dashboard";
+    var recentUnits = ViewBag.RecentUnits as IEnumerable<FinalWebSite.Models.Unit>;
+}
+
+<div class="container-fluid">
+    @if ((decimal)(ViewBag.PendingCommission ?? 0m) > 0)
+    {
+        <div class="alert alert-warning alert-dismissible fade show" role="alert">
+            <strong><i class="fas fa-exclamation-circle"></i> Commission Reminder:</strong>
+            You have ₱@string.Format("{0:N2}", (decimal)(ViewBag.PendingCommission ?? 0m)) pending commission to settle.
+            <a href="/Owner/OutstandingPayments" class="alert-link ms-2">View details</a>.
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="text-gradient-primary">
+                <i class="fas fa-tachometer-alt"></i> Owner Dashboard
+            </h2>
+            <p class="text-muted">Welcome back, @Context.Session.GetString("UserName")!</p>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-6 col-lg-3">
+            <div class="stat-card primary" style="cursor:pointer" onclick="location.href='/Owner/ManageUnits'">
+                <div class="stat-icon">
+                    <i class="fas fa-car"></i>
+                </div>
+                <div class="stat-value">@((int)(ViewBag.TotalUnits ?? 0))</div>
+                <div class="stat-label">Total Vehicles</div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+            <div class="stat-card success" style="cursor:pointer" onclick="location.href='/Owner/ManageUnits'">
+                <div class="stat-icon">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="stat-value">@((int)(ViewBag.AvailableUnits ?? 0))</div>
+                <div class="stat-label">Available</div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+            <div class="stat-card warning" style="cursor:pointer" onclick="location.href='/Owner/TransactionHistory'">
+                <div class="stat-icon">
+                    <i class="fas fa-shopping-cart"></i>
+                </div>
+                <div class="stat-value">@((int)(ViewBag.TotalSales ?? 0))</div>
+                <div class="stat-label">Total Sales</div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+            <div class="stat-card danger" style="cursor:pointer" onclick="location.href='/Owner/ManageUnits'">
+                <div class="stat-icon">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <div class="stat-value">@((int)(ViewBag.LowStockUnits ?? 0))</div>
+                <div class="stat-label">Low Stock</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Revenue Overview -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-lg border-0">
+                <div class="card-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-line"></i> Revenue & Commission Overview
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-4">
+                        <div class="col-md-4">
+                            <div class="text-center p-3" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); border-radius: 10px; color: white;">
+                                <h6>Received Revenue</h6>
+                                <h3 class="mb-0">₱@string.Format("{0:N2}", (decimal)(ViewBag.TotalRevenue ?? 0m))</h3>
+                                <small>Actual payments received</small>
+                                @if ((decimal)(ViewBag.PendingRevenue ?? 0m) > 0)
+                                {
+                                    <div class="mt-1">
+                                        <small class="opacity-75">Pending: ₱@string.Format("{0:N2}", (decimal)(ViewBag.PendingRevenue ?? 0m))</small>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center p-3" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); border-radius: 10px; color: white;">
+                                <h6>Pending Commission</h6>
+                                <h3 class="mb-0">₱@string.Format("{0:N2}", (decimal)(ViewBag.PendingCommission ?? 0m))</h3>
+                                <small>To be paid</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center p-3" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); border-radius: 10px; color: white;">
+                                <h6>Commission Paid</h6>
+                                <h3 class="mb-0">₱@string.Format("{0:N2}", (decimal)(ViewBag.PaidCommission ?? 0m))</h3>
+                                <small>Already settled</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-lg border-0">
+                <div class="card-header" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white;">
+                    <h5 class="mb-0">
+                        <i class="fas fa-bolt"></i> Quick Actions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <a href="/Owner/AddUnit" class="btn btn-success w-100 btn-lg">
+                                <i class="fas fa-plus-circle"></i><br>
+                                <small>Add New Vehicle</small>
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="/Owner/ManageUnits" class="btn btn-primary w-100 btn-lg">
+                                <i class="fas fa-car"></i><br>
+                                <small>Manage Vehicles</small><br>
+                                <strong>@((int)(ViewBag.TotalUnits ?? 0))</strong>
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="/Owner/Payments" class="btn btn-info w-100 btn-lg">
+                                <i class="fas fa-money-bill-wave"></i><br>
+                                <small>View Payments</small>
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="/Owner/OutstandingPayments" class="btn btn-warning w-100 btn-lg">
+                                <i class="fas fa-exclamation-circle"></i><br>
+                                <small>Outstanding</small><br>
+                                <strong>₱@string.Format("{0:N2}", (decimal)(ViewBag.PendingCommission ?? 0m))</strong>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Vehicles -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-lg border-0">
+                <div class="card-header" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white;">
+                    <h5 class="mb-0">
+                        <i class="fas fa-car"></i> Recent Vehicles
+                    </h5>
+                </div>
+                <div class="card-body">
+                    @if (recentUnits != null && recentUnits.Any())
+                    {
+                        <div class="row g-4">
+                            @foreach (var unit in recentUnits)
+                            {
+                                <div class="col-md-6 col-lg-4">
+                                    <div class="vehicle-card">
+                                        @if (!string.IsNullOrEmpty(unit.ImageUrls))
+                                        {
+                                            var firstImage = unit.ImageUrls.Split(',').FirstOrDefault();
+                                            <img src="@firstImage" alt="@unit.VehicleName" />
+                                        }
+                                        else
+                                        {
+                                            <div style="width: 100%; height: 250px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 3rem;">
+                                                <i class="fas fa-car"></i>
+                                            </div>
+                                        }
+                                        <div class="card-body">
+                                            <h5 class="card-title">@unit.VehicleName</h5>
+                                            <p class="text-muted mb-2">@unit.Model @unit.Variant</p>
+                                            <div class="vehicle-price mb-2">₱@unit.Price.ToString("N2")</div>
+                                            <div class="mb-3">
+                                                @if (unit.StockLevel == 0)
+                                                {
+                                                    <span class="badge badge-low">Out of Stock</span>
+                                                }
+                                                else if (unit.StockLevel <= 2)
+                                                {
+                                                    <span class="badge badge-low">Low Stock: @unit.StockLevel</span>
+                                                }
+                                                else if (unit.StockLevel <= 5)
+                                                {
+                                                    <span class="badge badge-moderate">Moderate: @unit.StockLevel</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge badge-high">In Stock: @unit.StockLevel</span>
+                                                }
+                                            </div>
+                                            <div class="d-grid gap-2">
+                                                <a href="/Owner/EditUnit/@unit.Id" class="btn btn-sm btn-primary">
+                                                    <i class="fas fa-edit"></i> Edit
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <div class="text-center mt-4">
+                            <a href="/Owner/ManageUnits" class="btn btn-primary">
+                                <i class="fas fa-list"></i> View All Vehicles
+                            </a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <div style="font-size: 5rem; color: #ccc; margin-bottom: 20px;">
+                                <i class="fas fa-car"></i>
+                            </div>
+                            <h4 class="text-muted">No Vehicles Yet</h4>
+                            <p class="text-muted">Start by adding your first vehicle to the inventory.</p>
+                            <a href="/Owner/AddUnit" class="btn btn-success mt-3">
+                                <i class="fas fa-plus-circle"></i> Add Your First Vehicle
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Debug Information (only show if revenue is zero) -->
+    @if ((decimal)(ViewBag.TotalRevenue ?? 0m) == 0)
+    {
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="alert alert-info">
+                    <h6><i class="fas fa-info-circle"></i> Revenue Information</h6>
+                    <p class="mb-2">Your revenue shows ₱0.00 because:</p>
+                    <ul class="mb-2">
+                        <li><strong>Total Sales:</strong> @((int)(ViewBag.TotalSales ?? 0)) transactions</li>
+                        <li><strong>Potential Revenue:</strong> ₱@string.Format("{0:N2}", (decimal)(ViewBag.PotentialRevenue ?? 0m))</li>
+                        <li><strong>Pending Payments:</strong> ₱@string.Format("{0:N2}", (decimal)(ViewBag.PendingRevenue ?? 0m))</li>
+                    </ul>
+                    @if ((int)(ViewBag.TotalSales ?? 0) == 0)
+                    {
+                        <p class="text-muted mb-0">
+                            <strong>No sales yet.</strong> Revenue will appear when customers make purchases and you generate receipts with payments.
+                        </p>
+                    }
+                    else if ((decimal)(ViewBag.PotentialRevenue ?? 0m) > 0)
+                    {
+                        <p class="text-muted mb-0">
+                            <strong>Sales exist but no payments received.</strong> Generate receipts with partial or full payments to see revenue.
+                            <a href="/Owner/TransactionHistory" class="alert-link">View transactions →</a>
+                        </p>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        // Animate cards on load
+        document.addEventListener('DOMContentLoaded', function() {
+            const statCards = document.querySelectorAll('.stat-card');
+            statCards.forEach((card, index) => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(20px)';
+                
+                setTimeout(() => {
+                    card.style.transition = 'all 0.5s ease';
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                }, index * 100);
+            });
+        });
+    </script>
+}

@@ -1,0 +1,329 @@
+@model IEnumerable<dynamic>
+
+@{
+    ViewData["Title"] = "Transaction History";
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2 class="text-gradient-primary">
+                <i class="fas fa-history"></i> Transaction History
+            </h2>
+            <p class="text-muted">View all successful and paid transactions</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="/Owner/SalesReports" class="btn btn-info btn-lg">
+                <i class="fas fa-chart-bar"></i> Sales Reports
+            </a>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <form method="get" class="row g-3">
+                        <div class="col-md-3">
+                            <label for="startDate" class="form-label">Start Date</label>
+                            <input type="date" class="form-control" id="startDate" name="startDate" value="@ViewBag.StartDate" />
+                        </div>
+                        <div class="col-md-3">
+                            <label for="endDate" class="form-label">End Date</label>
+                            <input type="date" class="form-control" id="endDate" name="endDate" value="@ViewBag.EndDate" />
+                        </div>
+                        <div class="col-md-3">
+                            <label for="status" class="form-label">Payment Status</label>
+                            <select class="form-select" id="status" name="status">
+                                <option value="">All Status</option>
+                                @if (ViewBag.Status == "Pending")
+                                {
+                                    <option value="Pending" selected>Pending</option>
+                                }
+                                else
+                                {
+                                    <option value="Pending">Pending</option>
+                                }
+                                @if (ViewBag.Status == "Partial")
+                                {
+                                    <option value="Partial" selected>Partial</option>
+                                }
+                                else
+                                {
+                                    <option value="Partial">Partial</option>
+                                }
+                                @if (ViewBag.Status == "Completed")
+                                {
+                                    <option value="Completed" selected>Completed</option>
+                                }
+                                else
+                                {
+                                    <option value="Completed">Completed</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary me-2">
+                                <i class="fas fa-search"></i> Filter
+                            </button>
+                            <a href="/Owner/TransactionHistory" class="btn btn-secondary">
+                                <i class="fas fa-undo"></i> Reset
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (Model != null && Model.Any())
+    {
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow-lg border-0">
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Vehicle</th>
+                                        <th>Customer</th>
+                                        <th>Status</th>
+                                        <th>Total Amount</th>
+                                        <th>Discount</th>
+                                        <th>Paid</th>
+                                        <th>Balance</th>
+                                        <th>Commission</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var transaction in Model)
+                                    {
+                                        <tr>
+                                            <td>@transaction.CreatedAt.ToString("MMM dd, yyyy")</td>
+                                            <td>@transaction.Unit?.VehicleName</td>
+                                            <td>@transaction.Customer?.Name</td>
+                                            <td>
+                                                @if (transaction.PaymentStatus == "Full")
+                                                {
+                                                    <span class="badge bg-success">Full</span>
+                                                }
+                                                else if (transaction.PaymentStatus == "Completed")
+                                                {
+                                                    <span class="badge bg-success">Completed</span>
+                                                }
+                                                else if (transaction.PaymentStatus == "Partial")
+                                                {
+                                                    <span class="badge bg-warning">Partial</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-secondary">Pending</span>
+                                                }
+                                            </td>
+                                            <td>₱@transaction.TotalAmount.ToString("N2")</td>
+                                            <td>₱@transaction.DiscountApplied.ToString("N2")</td>
+                                            <td>₱@transaction.PartialPayment.ToString("N2")</td>
+                                            <td>₱@transaction.RemainingBalance.ToString("N2")</td>
+                                            <td>
+                                                @if (transaction.CommissionAmount > 0)
+                                                {
+                                                    <span>₱@transaction.CommissionAmount.ToString("N2")</span>
+                                                    <small class="text-muted d-block">(@transaction.CommissionPercentage.ToString("N1")%)</small>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">-</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <div class="btn-group">
+                                                    @if (transaction.Receipt?.Id > 0)
+                                                    {
+                                                        <a href="/Owner/PrintReceipt/@transaction.Receipt.Id" class="btn btn-sm btn-info" title="View/Print Receipt">
+                                                            <i class="fas fa-print"></i> Print
+                                                        </a>
+                                                        <a href="/Owner/EditReceipt/@transaction.Receipt.Id" class="btn btn-sm btn-outline-primary ms-1" title="Edit Receipt & Payment">
+                                                            <i class="fas fa-edit"></i> Edit
+                                                        </a>
+                                                        @if (transaction.PaymentStatus == "Full")
+                                                        {
+                                                            <span class="badge bg-success ms-1">
+                                                                <i class="fas fa-check-circle"></i> Payment Complete
+                                                            </span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="badge bg-warning ms-1">
+                                                                <i class="fas fa-clock"></i> Partial Payment
+                                                            </span>
+                                                        }
+                                                    }
+                                                    else
+                                                    {
+                                                        <form method="post" asp-controller="Owner" asp-action="GenerateReceipt" class="d-inline">
+                                                            @Html.AntiForgeryToken()
+                                                            <input type="hidden" name="saleId" value="@transaction.TransactionId" />
+                                                            <button type="submit" class="btn btn-sm btn-primary" title="Generate Receipt">
+                                                                <i class="fas fa-receipt"></i> Generate Receipt
+                                                            </button>
+                                                        </form>
+                                                    }
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow-lg border-0">
+                    <div class="card-body text-center py-5">
+                        <div style="font-size: 5rem; color: #ccc; margin-bottom: 20px;">
+                            <i class="fas fa-history"></i>
+                        </div>
+                        <h3 class="text-muted">No Transactions Found</h3>
+                        <p class="text-muted">No transactions match your current filters.</p>
+                        <a href="/Owner/TransactionHistory" class="btn btn-primary mt-3">
+                            <i class="fas fa-undo"></i> Reset Filters
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<style>
+    /* Modern Button Styling for Transaction Table */
+    .table .btn-group {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .table .btn-sm {
+        font-size: 0.8125rem;
+        padding: 0.45rem 0.9rem;
+        border-radius: 6px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        border: none;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .table .btn-sm i {
+        font-size: 0.875rem;
+    }
+
+    /* Print Button - Info */
+    .table .btn-info {
+        background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+        color: white;
+    }
+
+    .table .btn-info:hover {
+        background: linear-gradient(135deg, #138496 0%, #117a8b 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(23, 162, 184, 0.4);
+    }
+
+    /* Edit Button - Outline Primary */
+    .table .btn-outline-primary {
+        background: white;
+        border: 2px solid #667eea;
+        color: #667eea;
+    }
+
+    .table .btn-outline-primary:hover {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-color: #667eea;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+
+    /* Delete Button - Warning */
+    .table .btn-warning {
+        background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);
+        color: #212529;
+    }
+
+    .table .btn-warning:hover {
+        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(255, 193, 7, 0.4);
+    }
+
+    /* Generate Receipt Button - Primary */
+    .table .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .table .btn-primary:hover {
+        background: linear-gradient(135deg, #5568d3 0%, #6a42a0 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+
+    /* Status Badges */
+    .table .badge {
+        padding: 0.5rem 0.75rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        border-radius: 6px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .table .badge.bg-success {
+        background: linear-gradient(135deg, #28a745 0%, #20c997 100%) !important;
+        box-shadow: 0 2px 4px rgba(40, 167, 69, 0.3);
+    }
+
+    .table .badge.bg-warning {
+        background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%) !important;
+        color: #212529 !important;
+        box-shadow: 0 2px 4px rgba(255, 193, 7, 0.3);
+    }
+
+    /* Table Row Hover Effect */
+    .table-hover tbody tr {
+        transition: all 0.2s ease;
+    }
+
+    .table-hover tbody tr:hover {
+        background-color: #f8f9fa;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    /* Responsive Button Adjustments */
+    @@media (max-width: 768px) {
+        .table .btn-sm {
+            font-size: 0.75rem;
+            padding: 0.35rem 0.7rem;
+        }
+        
+        .table .btn-group {
+            gap: 4px;
+        }
+    }
+</style>

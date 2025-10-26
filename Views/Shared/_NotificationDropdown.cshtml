@@ -1,0 +1,183 @@
+<!-- Notification Dropdown -->
+<div class="dropdown">
+    <button class="btn btn-outline-primary position-relative" type="button" id="notificationDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+        <i class="fas fa-bell"></i>
+        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="notificationBadge" style="display: none;">
+            0
+        </span>
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end notification-dropdown" aria-labelledby="notificationDropdown" style="width: 350px; max-height: 400px; overflow-y: auto;">
+        <li class="dropdown-header d-flex justify-content-between align-items-center">
+            <span><i class="fas fa-bell"></i> Notifications</span>
+            <button class="btn btn-sm btn-link text-decoration-none p-0" id="markAllReadBtn" title="Mark all as read">
+                <i class="fas fa-check-double"></i>
+            </button>
+        </li>
+        <li><hr class="dropdown-divider"></li>
+        <div id="notificationList">
+            <li class="dropdown-item text-center text-muted py-3">
+                <i class="fas fa-inbox fa-2x mb-2"></i><br>
+                No notifications
+            </li>
+        </div>
+        <li><hr class="dropdown-divider"></li>
+        <li class="dropdown-item text-center">
+            <small class="text-muted">Notifications refresh automatically</small>
+        </li>
+    </ul>
+</div>
+
+<style>
+.notification-dropdown .dropdown-item {
+    white-space: normal;
+    word-wrap: break-word;
+}
+
+.notification-item {
+    border-left: 3px solid transparent;
+    transition: all 0.2s ease;
+}
+
+.notification-item.unread {
+    background-color: #f8f9fa;
+    border-left-color: #007bff;
+}
+
+.notification-item:hover {
+    background-color: #e9ecef;
+}
+
+.notification-item.success {
+    border-left-color: #28a745;
+}
+
+.notification-item.warning {
+    border-left-color: #ffc107;
+}
+
+.notification-item.error {
+    border-left-color: #dc3545;
+}
+
+.notification-item.info {
+    border-left-color: #17a2b8;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const notificationBadge = document.getElementById('notificationBadge');
+    const notificationList = document.getElementById('notificationList');
+    const markAllReadBtn = document.getElementById('markAllReadBtn');
+    
+    // Load notifications on page load
+    loadNotifications();
+    
+    // Refresh notifications every 30 seconds
+    setInterval(loadNotifications, 30000);
+    
+    // Mark all as read button
+    markAllReadBtn.addEventListener('click', function() {
+        fetch('/Notification/MarkAllAsRead', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                loadNotifications();
+            }
+        })
+        .catch(error => console.error('Error:', error));
+    });
+    
+    function loadNotifications() {
+        fetch('/Notification/GetNotifications')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    updateNotificationBadge(data.unreadCount);
+                    updateNotificationList(data.notifications);
+                }
+            })
+            .catch(error => console.error('Error loading notifications:', error));
+    }
+    
+    function updateNotificationBadge(count) {
+        if (count > 0) {
+            notificationBadge.textContent = count > 99 ? '99+' : count;
+            notificationBadge.style.display = 'block';
+        } else {
+            notificationBadge.style.display = 'none';
+        }
+    }
+    
+    function updateNotificationList(notifications) {
+        if (notifications.length === 0) {
+            notificationList.innerHTML = `
+                <li class="dropdown-item text-center text-muted py-3">
+                    <i class="fas fa-inbox fa-2x mb-2"></i><br>
+                    No notifications
+                </li>
+            `;
+            return;
+        }
+        
+        const notificationItems = notifications.map(notification => {
+            const typeClass = notification.type.toLowerCase();
+            const readClass = notification.isRead ? '' : 'unread';
+            const actionUrl = notification.actionUrl || '#';
+            
+            return `
+                <li class="dropdown-item notification-item ${typeClass} ${readClass}" data-id="${notification.id}">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="flex-grow-1" style="cursor: pointer;" onclick="handleNotificationClick(${notification.id}, '${actionUrl}')">
+                            ${notification.title ? `<strong>${notification.title}</strong><br>` : ''}
+                            <small>${notification.message}</small>
+                            <div class="text-muted" style="font-size: 0.75rem;">
+                                <i class="fas fa-clock"></i> ${notification.createdAt}
+                            </div>
+                        </div>
+                        ${!notification.isRead ? `
+                            <button class="btn btn-sm btn-link text-primary p-0 ms-2" onclick="markAsRead(${notification.id})" title="Mark as read">
+                                <i class="fas fa-check"></i>
+                            </button>
+                        ` : ''}
+                    </div>
+                </li>
+            `;
+        }).join('');
+        
+        notificationList.innerHTML = notificationItems;
+    }
+    
+    // Global functions for notification interactions
+    window.handleNotificationClick = function(notificationId, actionUrl) {
+        // Mark as read when clicked
+        markAsRead(notificationId);
+        
+        // Navigate to action URL if provided
+        if (actionUrl && actionUrl !== '#') {
+            window.location.href = actionUrl;
+        }
+    };
+    
+    window.markAsRead = function(notificationId) {
+        fetch(`/Notification/MarkAsRead/${notificationId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                loadNotifications();
+            }
+        })
+        .catch(error => console.error('Error:', error));
+    };
+});
+</script>

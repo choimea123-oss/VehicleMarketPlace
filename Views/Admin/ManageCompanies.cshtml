@@ -1,0 +1,194 @@
+@model IEnumerable<FinalWebSite.Models.Company>
+
+@{
+    ViewData["Title"] = "Manage Companies & Commission Rates";
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2 class="text-gradient-primary">
+                <i class="fas fa-building"></i> Manage Companies & Commission Rates
+            </h2>
+            <p class="text-muted">Edit commission rates for companies (Maximum ₱3,000 per transaction)</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <div class="mb-2">
+                <form method="post" asp-action="MigratePaymentHistory" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-warning btn-sm" onclick="return confirm('Migrate existing receipts and sales to payment history?')" title="Populate payment history with existing data">
+                        <i class="fas fa-sync"></i> Migrate Payment History
+                    </button>
+                </form>
+            </div>
+            <div class="alert alert-info p-2 mb-0">
+                <small><i class="fas fa-info-circle"></i> Commission is capped at <strong>₱3,000</strong> maximum per sale</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Companies Grid -->
+    <div class="row">
+        @foreach (var company in Model)
+        {
+            <div class="col-lg-6 col-xl-4 mb-4">
+                <div class="card shadow-sm border-0 h-100 company-card">
+                    <div class="card-header bg-gradient-primary text-white">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0">
+                                <i class="fas fa-building"></i> @company.Name
+                            </h6>
+                            <span class="badge bg-light text-dark">
+                                @company.CommissionPercentage.ToString("N1")%
+                            </span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="company-info">
+                            <div class="row mb-2">
+                                <div class="col-5 text-muted small">Address:</div>
+                                <div class="col-7 small">@(string.IsNullOrEmpty(company.Address) ? "Not specified" : company.Address)</div>
+                            </div>
+                            <div class="row mb-2">
+                                <div class="col-5 text-muted small">Owners:</div>
+                                <div class="col-7 small fw-bold">@(company.Owners?.Count ?? 0)</div>
+                            </div>
+                            <div class="row mb-2">
+                                <div class="col-5 text-muted small">Vehicles:</div>
+                                <div class="col-7 small">@(company.Units?.Count ?? 0)</div>
+                            </div>
+                            <hr class="my-2">
+                            <div class="row mb-2">
+                                <div class="col-5 text-muted small">Current Rate:</div>
+                                <div class="col-7 small">
+                                    <span class="badge bg-primary">@company.CommissionPercentage.ToString("N1")%</span>
+                                </div>
+                            </div>
+                            <div class="row mb-2">
+                                <div class="col-5 text-muted small">Max Commission:</div>
+                                <div class="col-7 small text-success">
+                                    <strong>₱3,000.00</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-light">
+                        <form method="post" asp-action="UpdateCommissionRate" class="commission-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="companyId" value="@company.Id" />
+                            <div class="input-group">
+                                <input type="number" 
+                                       name="commissionRate" 
+                                       class="form-control form-control-sm" 
+                                       value="@company.CommissionPercentage.ToString("N1")" 
+                                       min="0" 
+                                       max="100" 
+                                       step="0.1" 
+                                       placeholder="0.0"
+                                       required />
+                                <span class="input-group-text">%</span>
+                                <button type="submit" class="btn btn-success btn-sm">
+                                    <i class="fas fa-save"></i> Update
+                                </button>
+                            </div>
+                            <small class="text-muted d-block mt-1">Enter rate between 0% - 100%</small>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="text-center py-5">
+            <div style="font-size: 5rem; color: #ccc; margin-bottom: 20px;">
+                <i class="fas fa-building"></i>
+            </div>
+            <h4 class="text-muted">No Companies Found</h4>
+            <p class="text-muted">Companies will appear here when owners register.</p>
+        </div>
+    }
+</div>
+
+<style>
+.bg-gradient-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+}
+
+.text-gradient-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.company-card {
+    transition: all 0.3s ease;
+}
+
+.company-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.12) !important;
+}
+
+.company-info {
+    font-size: 0.9rem;
+}
+
+.commission-form input[type="number"] {
+    text-align: center;
+    font-weight: bold;
+}
+
+.commission-form .btn {
+    white-space: nowrap;
+}
+
+@@media (max-width: 768px) {
+    .company-card {
+        margin-bottom: 1rem;
+    }
+    
+    .commission-form .input-group {
+        flex-wrap: wrap;
+    }
+    
+    .commission-form .btn {
+        width: 100%;
+        margin-top: 0.5rem;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add form validation
+    const forms = document.querySelectorAll('.commission-form');
+    forms.forEach(form => {
+        form.addEventListener('submit', function(e) {
+            const input = this.querySelector('input[name="commissionRate"]');
+            const value = parseFloat(input.value);
+            
+            if (isNaN(value) || value < 0 || value > 100) {
+                e.preventDefault();
+                alert('Commission rate must be between 0% and 100%');
+                input.focus();
+                return false;
+            }
+        });
+    });
+    
+    // Format input on change
+    const inputs = document.querySelectorAll('input[name="commissionRate"]');
+    inputs.forEach(input => {
+        input.addEventListener('change', function() {
+            const value = parseFloat(this.value);
+            if (!isNaN(value)) {
+                this.value = value.toFixed(1);
+            }
+        });
+    });
+});
+</script>

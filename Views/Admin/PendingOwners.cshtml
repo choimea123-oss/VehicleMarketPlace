@@ -1,0 +1,213 @@
+@model IEnumerable<FinalWebSite.Models.OwnerProfile>
+
+@{
+    ViewData["Title"] = "Pending Owner Verifications";
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="text-gradient-primary">
+                <i class="fas fa-user-clock"></i> Pending Owner Verifications
+            </h2>
+            <p class="text-muted">Review and approve or reject owner registration requests</p>
+        </div>
+    </div>
+
+    @if (Model != null && Model.Any())
+    {
+        <div class="row g-4">
+            @foreach (var owner in Model)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="card shadow-lg border-0 h-100">
+                        <div class="card-header" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); color: white;">
+                            <h5 class="mb-0">
+                                <i class="fas fa-user"></i> @owner.Name
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            @if (!string.IsNullOrEmpty(owner.ProfileImageUrl))
+                            {
+                                <div class="text-center mb-3">
+                                    <img src="@owner.ProfileImageUrl" alt="@owner.Name" class="img-thumbnail" style="max-width: 150px; max-height: 150px; object-fit: cover; border-radius: 50%;" />
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="text-center mb-3">
+                                    <div style="width: 150px; height: 150px; margin: 0 auto; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 3rem;">
+                                        <i class="fas fa-user"></i>
+                                    </div>
+                                </div>
+                            }
+
+                            <div class="mb-2">
+                                <strong><i class="fas fa-envelope"></i> Email:</strong><br>
+                                <span class="text-muted">@owner.Email</span>
+                            </div>
+
+                            @if (!string.IsNullOrEmpty(owner.Phone))
+                            {
+                                <div class="mb-2">
+                                    <strong><i class="fas fa-phone"></i> Phone:</strong><br>
+                                    <span class="text-muted">@owner.Phone</span>
+                                </div>
+                            }
+
+                            <div class="mb-2">
+                                <strong><i class="fas fa-building"></i> Company:</strong><br>
+                                <span class="text-muted">@(owner.Company?.Name ?? "N/A")</span>
+                            </div>
+
+                            @if (!string.IsNullOrEmpty(owner.FbPageLink))
+                            {
+                                <div class="mb-2">
+                                    <strong><i class="fab fa-facebook"></i> Facebook:</strong><br>
+                                    <a href="@owner.FbPageLink" target="_blank" class="text-primary">View Page</a>
+                                </div>
+                            }
+
+                            <div class="mb-2">
+                                <strong><i class="fas fa-calendar"></i> Registered:</strong><br>
+                                <span class="text-muted">@owner.CreatedAt.ToString("MMM dd, yyyy hh:mm tt")</span>
+                            </div>
+
+                            <div class="mb-3">
+                                <strong><i class="fas fa-handshake"></i> Agreement:</strong><br>
+                                @if (owner.HasAgreedToTerms)
+                                {
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-check"></i> Agreed to Terms
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">
+                                        <i class="fas fa-times"></i> Not Agreed
+                                    </span>
+                                }
+                            </div>
+
+                            <hr>
+
+                            <div class="d-grid gap-2">
+                                <button type="button" class="btn btn-success" onclick="confirmVerify(@owner.Id, '@owner.Name', true)">
+                                    <i class="fas fa-check-circle"></i> Approve
+                                </button>
+                                <button type="button" class="btn btn-danger" onclick="confirmVerify(@owner.Id, '@owner.Name', false)">
+                                    <i class="fas fa-times-circle"></i> Reject
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow-lg border-0">
+                    <div class="card-body text-center py-5">
+                        <div style="font-size: 5rem; color: #4facfe; margin-bottom: 20px;">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <h3 class="text-gradient-primary">All Caught Up!</h3>
+                        <p class="text-muted">There are no pending owner verifications at the moment.</p>
+                        <a href="/Admin/Dashboard" class="btn btn-primary mt-3">
+                            <i class="fas fa-arrow-left"></i> Back to Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Verification Modal -->
+<div class="modal fade" id="verifyModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header" id="modalHeader">
+                <h5 class="modal-title" id="modalTitle"></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" asp-action="VerifyOwner" asp-controller="Admin" id="verifyForm">
+                    <input type="hidden" name="ownerId" id="ownerId" />
+                    <input type="hidden" name="approve" id="approve" />
+                    <button type="submit" class="btn" id="confirmBtn"></button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function confirmVerify(ownerId, ownerName, approve) {
+            const modal = new bootstrap.Modal(document.getElementById('verifyModal'));
+            const modalHeader = document.getElementById('modalHeader');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalBody = document.getElementById('modalBody');
+            const confirmBtn = document.getElementById('confirmBtn');
+            
+            document.getElementById('ownerId').value = ownerId;
+            document.getElementById('approve').value = approve;
+            
+            if (approve) {
+                modalHeader.style.background = 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)';
+                modalHeader.style.color = 'white';
+                modalTitle.innerHTML = '<i class="fas fa-check-circle"></i> Approve Owner';
+                modalBody.innerHTML = `
+                    <p>Are you sure you want to <strong>approve</strong> the registration of:</p>
+                    <div class="alert alert-success">
+                        <i class="fas fa-user"></i> <strong>${ownerName}</strong>
+                    </div>
+                    <p class="text-muted small">
+                        <i class="fas fa-info-circle"></i> The owner will be notified via email and can start managing their vehicle inventory.
+                    </p>
+                `;
+                confirmBtn.className = 'btn btn-success';
+                confirmBtn.innerHTML = '<i class="fas fa-check"></i> Yes, Approve';
+            } else {
+                modalHeader.style.background = 'linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%)';
+                modalHeader.style.color = 'white';
+                modalTitle.innerHTML = '<i class="fas fa-times-circle"></i> Reject Owner';
+                modalBody.innerHTML = `
+                    <p>Are you sure you want to <strong>reject</strong> the registration of:</p>
+                    <div class="alert alert-danger">
+                        <i class="fas fa-user"></i> <strong>${ownerName}</strong>
+                    </div>
+                    <p class="text-muted small">
+                        <i class="fas fa-exclamation-triangle"></i> The owner will be notified that their registration was not approved.
+                    </p>
+                `;
+                confirmBtn.className = 'btn btn-danger';
+                confirmBtn.innerHTML = '<i class="fas fa-times"></i> Yes, Reject';
+            }
+            
+            modal.show();
+        }
+
+        // Animate cards on load
+        document.addEventListener('DOMContentLoaded', function() {
+            const cards = document.querySelectorAll('.card');
+            cards.forEach((card, index) => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(20px)';
+                
+                setTimeout(() => {
+                    card.style.transition = 'all 0.5s ease';
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                }, index * 100);
+            });
+        });
+    </script>
+}

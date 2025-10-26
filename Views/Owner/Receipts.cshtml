@@ -1,0 +1,304 @@
+@model IEnumerable<FinalWebSite.Models.Sale>
+@{
+    ViewData["Title"] = "Receipts";
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2 class="text-gradient-primary">
+                <i class="fas fa-receipt"></i> Receipt Management
+            </h2>
+            <p class="text-muted">Manage and generate receipts for your sales transactions</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <div class="btn-group">
+                <button class="btn btn-outline-primary" onclick="filterReceipts('all')">
+                    <i class="fas fa-list"></i> All
+                </button>
+                <button class="btn btn-outline-success" onclick="filterReceipts('completed')">
+                    <i class="fas fa-check"></i> Completed
+                </button>
+                <button class="btn btn-outline-warning" onclick="filterReceipts('pending')">
+                    <i class="fas fa-clock"></i> Pending
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modern Card Layout -->
+    <div class="row" id="receiptsContainer">
+        @foreach (var s in Model)
+        {
+            <div class="col-lg-6 col-xl-4 mb-4 receipt-card" data-status="@s.PaymentStatus.ToLower()">
+                <div class="card shadow-sm border-0 h-100 receipt-item">
+                    <div class="card-header bg-gradient-primary text-white">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0">
+                                <i class="fas fa-receipt"></i> Receipt #@s.TransactionId
+                            </h6>
+                            <span class="badge @(s.PaymentStatus == "Full" ? "bg-success" : s.PaymentStatus == "Partial" ? "bg-warning" : "bg-secondary")">
+                                @s.PaymentStatus
+                            </span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="receipt-info">
+                            <div class="row mb-2">
+                                <div class="col-4 text-muted small">Date:</div>
+                                <div class="col-8 small">@s.CreatedAt.ToString("MMM dd, yyyy")</div>
+                            </div>
+                            <div class="row mb-2">
+                                <div class="col-4 text-muted small">Vehicle:</div>
+                                <div class="col-8 small fw-bold">@s.Unit?.VehicleName</div>
+                            </div>
+                            <div class="row mb-2">
+                                <div class="col-4 text-muted small">Customer:</div>
+                                <div class="col-8 small">@s.Customer?.Name</div>
+                            </div>
+                            <hr class="my-2">
+                            <div class="row mb-1">
+                                <div class="col-6 text-muted small">Total Amount:</div>
+                                <div class="col-6 text-end fw-bold">@s.TotalAmount.ToString("C", new System.Globalization.CultureInfo("en-PH"))</div>
+                            </div>
+                            <div class="row mb-1">
+                                <div class="col-6 text-muted small">Paid:</div>
+                                <div class="col-6 text-end text-success">@s.PartialPayment.ToString("C", new System.Globalization.CultureInfo("en-PH"))</div>
+                            </div>
+                            <div class="row mb-2">
+                                <div class="col-6 text-muted small">Balance:</div>
+                                <div class="col-6 text-end @(s.RemainingBalance > 0 ? "text-warning" : "text-success")">
+                                    @s.RemainingBalance.ToString("C", new System.Globalization.CultureInfo("en-PH"))
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-light">
+                        <div class="d-flex gap-1 flex-wrap">
+                            @if (s.Receipt == null)
+                            {
+                                <form method="post" asp-controller="Owner" asp-action="GenerateReceipt" class="flex-fill">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="saleId" value="@s.TransactionId" />
+                                    <button type="submit" class="btn btn-primary btn-sm w-100">
+                                        <i class="fas fa-receipt"></i> Generate
+                                    </button>
+                                </form>
+                            }
+                            else
+                            {
+                                <a asp-controller="Owner" asp-action="PrintReceipt" asp-route-id="@s.Receipt.Id" class="btn btn-info btn-sm flex-fill" target="_blank">
+                                    <i class="fas fa-print"></i>
+                                </a>
+                                <a asp-controller="Owner" asp-action="EditReceipt" asp-route-id="@s.Receipt.Id" class="btn btn-outline-primary btn-sm flex-fill">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <button type="button" class="btn btn-outline-danger btn-sm flex-fill" onclick="showDeleteModal(@s.Receipt.Id, 'receipt')">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="text-center py-5">
+            <div style="font-size: 5rem; color: #ccc; margin-bottom: 20px;">
+                <i class="fas fa-receipt"></i>
+            </div>
+            <h4 class="text-muted">No Receipts Found</h4>
+            <p class="text-muted">Start generating receipts for your sales transactions.</p>
+        </div>
+    }
+</div>
+
+
+<style>
+.bg-gradient-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+}
+
+.text-gradient-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.receipt-item {
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.receipt-item:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.15) !important;
+}
+
+.receipt-item .card-header {
+    border-bottom: none;
+}
+
+.receipt-item .card-footer {
+    border-top: 1px solid rgba(0,0,0,0.05);
+}
+
+.receipt-info {
+    font-size: 0.9rem;
+}
+
+.btn-sm {
+    font-size: 0.75rem;
+    padding: 0.35rem 0.5rem;
+    font-weight: 500;
+}
+
+.card-footer .btn-sm {
+    min-width: auto;
+}
+
+.card-footer .btn-sm i {
+    font-size: 0.85rem;
+}
+
+.receipt-card {
+    transition: opacity 0.3s ease;
+}
+
+.receipt-card.hidden {
+    opacity: 0.3;
+    pointer-events: none;
+}
+
+@@media (max-width: 768px) {
+    .receipt-item {
+        margin-bottom: 1rem;
+    }
+}
+</style>
+
+<script>
+function filterReceipts(status) {
+    const cards = document.querySelectorAll('.receipt-card');
+    const buttons = document.querySelectorAll('.btn-group .btn');
+    
+    // Update active button
+    buttons.forEach(btn => btn.classList.remove('active'));
+    event.target.classList.add('active');
+    
+    cards.forEach(card => {
+        const cardStatus = card.getAttribute('data-status');
+        if (status === 'all' || cardStatus === status || (status === 'completed' && cardStatus === 'full')) {
+            card.classList.remove('hidden');
+        } else {
+            card.classList.add('hidden');
+        }
+    });
+}
+
+// Initialize first button as active
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelector('.btn-group .btn').classList.add('active');
+});
+
+// Delete modal functions
+function showDeleteModal(id, type) {
+    const modal = new bootstrap.Modal(document.getElementById('deleteSecurityModal'));
+    const form = document.getElementById('deleteForm');
+    const deleteIdInput = document.getElementById('deleteId');
+    
+    // Set form action and ID based on type
+    if (type === 'receipt') {
+        form.action = '/Owner/DeleteReceipt';
+        deleteIdInput.name = 'receiptId';
+        deleteIdInput.value = id;
+    } else if (type === 'transaction') {
+        form.action = '/Owner/DeleteTransaction';
+        deleteIdInput.name = 'transactionId';
+        deleteIdInput.value = id;
+    }
+    
+    // Reset form
+    document.getElementById('deleteEmail').value = '';
+    document.getElementById('deletePassword').value = '';
+    document.getElementById('confirmDelete').checked = false;
+    document.getElementById('confirmDeleteBtn').disabled = true;
+    
+    modal.show();
+}
+
+// Enable/disable delete button based on checkbox
+document.addEventListener('DOMContentLoaded', function() {
+    const checkbox = document.getElementById('confirmDelete');
+    const deleteBtn = document.getElementById('confirmDeleteBtn');
+    
+    if (checkbox && deleteBtn) {
+        checkbox.addEventListener('change', function() {
+            deleteBtn.disabled = !this.checked;
+        });
+    }
+});
+</script>
+
+
+<!-- Security Delete Modal -->
+<div class="modal fade" id="deleteSecurityModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-shield-alt"></i> Security Verification Required
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="deleteForm" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>Warning:</strong> This action cannot be undone. Please verify your identity to proceed.
+                    </div>
+                    
+                    <input type="hidden" id="deleteId" name="receiptId" />
+                    
+                    <div class="mb-3">
+                        <label for="deleteEmail" class="form-label">
+                            <i class="fas fa-envelope"></i> Your Email Address
+                        </label>
+                        <input type="email" class="form-control" id="deleteEmail" name="email" required 
+                               placeholder="Enter your registered email" />
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="deletePassword" class="form-label">
+                            <i class="fas fa-lock"></i> Your Password
+                        </label>
+                        <input type="password" class="form-control" id="deletePassword" name="password" required 
+                               placeholder="Enter your password" />
+                    </div>
+                    
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="confirmDelete" required>
+                        <label class="form-check-label text-danger" for="confirmDelete">
+                            I understand this action is permanent and cannot be undone
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i> Cancel
+                    </button>
+                    <button type="submit" class="btn btn-danger" id="confirmDeleteBtn" disabled>
+                        <i class="fas fa-trash"></i> Delete Permanently
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+

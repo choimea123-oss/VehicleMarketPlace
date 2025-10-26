@@ -1,0 +1,848 @@
+/* Owner Manage Units hover enhancements */
+.vehicle-item .card {
+    transition: transform var(--transition-speed), box-shadow var(--transition-speed), border-color var(--transition-speed);
+}
+
+/* Sidebar layout: keep footer (logout) at bottom without overlay */
+.sidebar {
+    display: flex;
+    flex-direction: column;
+}
+.sidebar-nav {
+    flex: 1 1 auto;
+    overflow-y: auto;
+}
+.sidebar-footer {
+    margin-top: auto;
+    padding: 12px;
+    border-top: 1px solid rgba(0,0,0,0.06);
+    background: #fff;
+}
+.btn-logout {
+    width: 100%;
+}
+
+/* Small notification badge for nav links */
+.nav-link .badge-count {
+    float: right;
+    background: #ef4444;
+    color: #fff;
+    border-radius: 9999px;
+    padding: 2px 8px;
+    font-size: 12px;
+    line-height: 1;
+}
+
+.vehicle-item .card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 14px 36px rgba(17,24,39,0.16);
+    border-color: rgba(102,126,234,0.35);
+}
+
+.vehicle-item .badge {
+    transition: transform var(--transition-speed), filter var(--transition-speed);
+}
+
+.vehicle-item .badge:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.05);
+}
+/* ===================================
+   GLOBAL STYLES & VARIABLES
+   =================================== */
+:root {
+    --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    --success-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    --warning-gradient: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+    --danger-gradient: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+    --info-gradient: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+    --dark-gradient: linear-gradient(135deg, #2f3b52 0%, #3b4b68 100%);
+    --surface: #ffffff;
+    --surface-muted: #f5f7fb;
+    --text: #1f2937;
+    --text-muted: #4b5563;
+    --sidebar-width: 280px;
+    --transition-speed: 0.3s;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #eef2f7 0%, #e6ecf3 100%);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+/* ===================================
+   TOP HEADER (fixed)
+   =================================== */
+.header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 60px;
+    background: #1c92d2;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 16px;
+    z-index: 2002;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+.header-burger {
+    background: transparent;
+    border: none;
+    color: #fff;
+    font-size: 1.6rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.header-title {
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.25);
+}
+
+.header-back {
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.25);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: background var(--transition-speed), transform var(--transition-speed), box-shadow var(--transition-speed);
+}
+.header-back:hover {
+    background: rgba(255,255,255,0.22);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.15);
+}
+.header-back:active {
+    transform: translateY(0);
+}
+.header-back i {
+    font-size: 0.9rem;
+}
+
+/* Discount badge on cards */
+.badge-discount {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: #fff;
+    padding: 6px 10px;
+    border-radius: 8px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    font-weight: 700;
+    transition: transform var(--transition-speed), box-shadow var(--transition-speed), filter var(--transition-speed);
+}
+.badge-discount:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(0,0,0,0.2);
+    filter: brightness(1.05);
+}
+
+h1, h2, h3, h4, h5, h6 {
+    color: var(--text);
+}
+
+p, span, label, td, th {
+    color: var(--text);
+}
+
+/* Improve contrast for muted text */
+.text-muted {
+    color: var(--text-muted) !important;
+}
+
+/* Ensure gradient headers keep readable white text */
+.card-header,
+.bg-gradient-primary,
+.bg-gradient-success,
+.bg-gradient-warning,
+.bg-gradient-danger {
+    color: #fff !important;
+}
+
+/* ===================================
+   SIDEBAR STYLES
+   =================================== */
+.sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: var(--sidebar-width);
+    height: 100vh;
+    background: var(--dark-gradient);
+    color: #f9fafb;
+    transition: width var(--transition-speed) ease;
+    z-index: 2000;
+    overflow-y: auto;
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.3);
+    padding-top: 60px; /* below header */
+}
+
+.sidebar.collapsed {
+    width: 0;
+    overflow: hidden;
+}
+
+.sidebar-header {
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.2);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sidebar-header h3 {
+    font-size: 1.2rem;
+    margin: 0;
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+}
+
+.btn-close-sidebar {
+    background: transparent;
+    border: none;
+    color: white;
+    font-size: 1.5rem;
+    cursor: pointer;
+    transition: transform var(--transition-speed);
+}
+
+.btn-close-sidebar:hover {
+    transform: rotate(90deg);
+}
+
+.sidebar-user-info {
+    padding: 20px;
+    text-align: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.user-avatar {
+    font-size: 3rem;
+    margin-bottom: 10px;
+}
+
+.user-details {
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar .user-details strong {
+    color: #ffffff;
+}
+
+.sidebar .user-role {
+    color: rgba(255,255,255,0.85);
+}
+
+.user-role {
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.7);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.sidebar-nav {
+    padding: 10px 0;
+}
+
+.sidebar-nav .nav-link {
+    display: flex;
+    align-items: center;
+    padding: 15px 20px;
+    color: rgba(255, 255, 255, 0.8);
+    text-decoration: none;
+    transition: all var(--transition-speed);
+    border-left: 3px solid transparent;
+}
+
+.sidebar-nav .nav-link i {
+    margin-right: 10px;
+    width: 20px;
+}
+
+.sidebar-nav .nav-link:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+    border-left-color: #667eea;
+    padding-left: 25px;
+}
+
+.sidebar-footer {
+    position: static;
+}
+
+.btn-logout {
+    width: 100%;
+    padding: 12px;
+    background: var(--danger-gradient);
+    border: none;
+    color: white;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: transform var(--transition-speed), box-shadow var(--transition-speed);
+}
+
+.btn-logout:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+}
+
+/* ===================================
+   MAIN CONTENT STYLES
+   =================================== */
+.main-content {
+    margin-left: var(--sidebar-width);
+    margin-top: 60px;
+    padding: 20px;
+    min-height: 100vh;
+    transition: margin-left var(--transition-speed);
+}
+
+/* Remove floating burger styles; header-burger used instead */
+
+/* ===================================
+   CARD STYLES
+   =================================== */
+.card {
+    border: none;
+    border-radius: 15px;
+    background: var(--surface);
+    box-shadow: 0 8px 24px rgba(17, 24, 39, 0.08);
+    transition: transform var(--transition-speed), box-shadow var(--transition-speed);
+    overflow: hidden;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+}
+
+.card-header {
+    background: var(--primary-gradient);
+    color: #ffffff;
+    font-weight: 600;
+    padding: 15px 20px;
+    border: none;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+
+.card-body {
+    padding: 20px;
+}
+
+/* ===================================
+   BUTTON STYLES
+   =================================== */
+.btn {
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-weight: 600;
+    transition: all var(--transition-speed);
+    border: none;
+}
+
+.btn-primary {
+    background: var(--primary-gradient);
+    color: white;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+}
+
+.btn-success {
+    background: var(--success-gradient);
+    color: white;
+}
+
+.btn-success:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(79, 172, 254, 0.4);
+}
+
+.btn-danger {
+    background: var(--danger-gradient);
+    color: white;
+}
+
+.btn-danger:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+}
+
+.btn-warning {
+    background: var(--warning-gradient);
+    color: white;
+}
+
+.btn-warning:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(250, 112, 154, 0.4);
+}
+
+.btn-info {
+    background: var(--info-gradient);
+    color: #333;
+}
+
+.btn-info:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(168, 237, 234, 0.4);
+}
+
+/* ===================================
+   FORM STYLES
+   =================================== */
+.form-control, .form-select {
+    border-radius: 8px;
+    border: 2px solid #e0e0e0;
+    padding: 12px;
+    transition: all var(--transition-speed);
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+}
+
+.form-label {
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 8px;
+}
+
+/* ===================================
+   ALERT STYLES
+   =================================== */
+.alert {
+    border-radius: 10px;
+    border: none;
+    padding: 15px 20px;
+    margin-bottom: 20px;
+}
+
+.alert-success {
+    background: var(--success-gradient);
+    color: white;
+}
+
+.alert-danger {
+    background: var(--danger-gradient);
+    color: white;
+}
+
+.alert-warning {
+    background: var(--warning-gradient);
+    color: white;
+}
+
+.alert-info {
+    background: var(--info-gradient);
+    color: #333;
+}
+
+/* ===================================
+   TABLE STYLES
+   =================================== */
+.table {
+    background: white;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+}
+
+.table thead {
+    background: var(--primary-gradient);
+    color: #ffffff;
+}
+
+.table tbody tr {
+    transition: background-color var(--transition-speed);
+}
+
+.table tbody tr:hover {
+    background-color: rgba(102, 126, 234, 0.05);
+}
+
+/* ===================================
+   BADGE STYLES
+   =================================== */
+.badge {
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-weight: 600;
+}
+
+.badge-low {
+    background: var(--danger-gradient);
+    color: #fff;
+    box-shadow: 0 0 0 1px rgba(255, 0, 0, 0.15) inset;
+}
+
+.badge-moderate {
+    background: var(--warning-gradient);
+    color: #1f2937;
+    box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.25) inset;
+}
+
+.badge-high {
+    background: var(--success-gradient);
+    color: #fff;
+    box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.25) inset;
+}
+
+/* ===================================
+   MODAL STYLES
+   =================================== */
+.modal-content {
+    border-radius: 15px;
+    border: none;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+}
+
+.modal-header {
+    background: var(--primary-gradient);
+    color: white;
+    border-radius: 15px 15px 0 0;
+    border: none;
+}
+
+.modal-footer {
+    border: none;
+    padding: 20px;
+}
+
+/* ===================================
+   IMAGE GALLERY STYLES
+   =================================== */
+.image-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 15px;
+    margin: 20px 0;
+}
+
+.image-gallery img {
+    width: 100%;
+    height: 200px;
+    object-fit: cover;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: transform var(--transition-speed);
+}
+
+.image-gallery img:hover {
+    transform: scale(1.05);
+}
+
+/* ===================================
+   DASHBOARD STATS
+   =================================== */
+.stat-card {
+    background: white;
+    border-radius: 15px;
+    padding: 25px;
+    box-shadow: 0 8px 24px rgba(17, 24, 39, 0.08);
+    transition: transform var(--transition-speed);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+}
+
+.stat-card .stat-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    color: white;
+    margin-bottom: 15px;
+}
+
+.stat-card.primary .stat-icon {
+    background: var(--primary-gradient);
+}
+
+.stat-card.success .stat-icon {
+    background: var(--success-gradient);
+}
+
+.stat-card.warning .stat-icon {
+    background: var(--warning-gradient);
+}
+
+.stat-card.danger .stat-icon {
+    background: var(--danger-gradient);
+}
+
+.stat-card .stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #333;
+}
+
+.stat-card .stat-label {
+    color: #666;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+/* ===================================
+   VEHICLE CARD STYLES
+   =================================== */
+.vehicle-card {
+    background: white;
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+    transition: transform var(--transition-speed), box-shadow var(--transition-speed);
+}
+
+.vehicle-card:hover {
+    transform: translateY(-10px) scale(1.01);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.22);
+}
+
+.vehicle-card img {
+    width: 100%;
+    height: 250px;
+    object-fit: cover;
+}
+
+.vehicle-card .card-body {
+    padding: 20px;
+}
+
+.vehicle-price {
+    font-size: 1.8rem;
+    font-weight: 700;
+    background: var(--primary-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+/* ===================================
+   COMPANY CARD STYLES
+   =================================== */
+.company-card {
+    background: white;
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+    transition: transform var(--transition-speed);
+    cursor: pointer;
+}
+
+.company-card:hover {
+    transform: scale(1.03);
+}
+
+.company-card img {
+    width: 100%;
+    height: 200px;
+    object-fit: cover;
+}
+
+.company-card .card-body {
+    padding: 20px;
+}
+
+/* ===================================
+   RESPONSIVE DESIGN
+   =================================== */
+/* Small devices */
+@media (max-width: 768px) {
+    .sidebar {
+        width: 100%;
+        left: -100%;
+    }
+
+    .sidebar.active {
+        left: 0;
+    }
+
+    .main-content.sidebar-active {
+        margin-left: 0;
+    }
+
+    .stat-card {
+        margin-bottom: 15px;
+        padding: 16px;
+    }
+
+    .stat-card .stat-icon {
+        width: 48px;
+        height: 48px;
+        font-size: 1.2rem;
+    }
+
+    .stat-card .stat-value {
+        font-size: 1.5rem;
+        line-height: 1.2;
+        word-break: break-word;
+    }
+
+    .stat-card .stat-label {
+        font-size: 0.8rem;
+    }
+
+    .vehicle-card, .company-card {
+        margin-bottom: 20px;
+    }
+
+    /* Make wide tables scroll horizontally on mobile */
+    .table {
+        display: block;
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+/* Tablets */
+@media (min-width: 769px) and (max-width: 1024px) {
+    .sidebar {
+        width: 250px;
+        left: -250px;
+    }
+
+    .main-content.sidebar-active {
+        margin-left: 250px;
+    }
+}
+
+/* Desktops */
+@media (min-width: 1025px) {
+    /* Keep sidebar collapsed by default; toggle opens it */
+    .sidebar {
+        left: -var(--sidebar-width);
+    }
+
+    .sidebar.active {
+        left: 0;
+    }
+
+    .main-content {
+        margin-left: 0;
+    }
+
+    .main-content.sidebar-active {
+        margin-left: var(--sidebar-width);
+    }
+
+    /* Show hamburger and close buttons on desktop too */
+    .btn-toggle-sidebar {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .btn-close-sidebar {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+}
+
+/* ===================================
+   UTILITY CLASSES
+   =================================== */
+.text-gradient-primary {
+    background: var(--primary-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+/* Ensure readable text over gradients */
+.text-on-gradient {
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.25);
+}
+
+/* Utility: prevent text overlap */
+.no-overlap {
+    display: block;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.bg-gradient-primary {
+    background: var(--primary-gradient);
+}
+
+.bg-gradient-success {
+    background: var(--success-gradient);
+}
+
+.bg-gradient-warning {
+    background: var(--warning-gradient);
+}
+
+.bg-gradient-danger {
+    background: var(--danger-gradient);
+}
+
+.shadow-hover {
+    transition: box-shadow var(--transition-speed);
+}
+
+.shadow-hover:hover {
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+}
+
+/* ===================================
+   LOADING SPINNER
+   =================================== */
+.spinner {
+    border: 4px solid rgba(0, 0, 0, 0.1);
+    border-left-color: #667eea;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* ===================================
+   CURRENCY SYMBOL
+   =================================== */
+.currency::before {
+    content: '₱';
+    margin-right: 2px;
+}

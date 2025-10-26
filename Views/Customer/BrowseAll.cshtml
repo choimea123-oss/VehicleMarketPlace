@@ -1,0 +1,133 @@
+@model IEnumerable<FinalWebSite.Models.Unit>
+
+@{
+    ViewData["Title"] = "Browse Vehicles";
+}
+
+<form id="afForm">
+    @Html.AntiForgeryToken()
+    <input type="hidden" />
+</form>
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="text-gradient-primary"><i class="fas fa-car"></i> Browse Vehicles</h2>
+            <p class="text-muted">Explore all available vehicles. Discounts are applied automatically.</p>
+        </div>
+    </div>
+
+    @if (Model != null && Model.Any())
+    {
+        <div class="row g-4">
+            @foreach (var u in Model)
+            {
+                if (u.IsHidden || !u.VisibleToCustomers) { continue; }
+                var finalPrice = (u.FinalPrice > 0 ? u.FinalPrice : u.Price);
+                <div class="col-sm-6 col-lg-4 col-xl-3">
+                    <div class="card h-100 shadow-sm border-0">
+                        <div class="position-relative">
+                            @if (!string.IsNullOrEmpty(u.ImageUrls))
+                            {
+                                var img = u.ImageUrls.Split(',').FirstOrDefault();
+                                <img src="@img" class="card-img-top" alt="@u.VehicleName" style="height: 180px; object-fit: cover;" />
+                            }
+                            else
+                            {
+                                <div style="height:180px; background: linear-gradient(135deg,#667eea 0%,#764ba2 100%); display:flex;align-items:center;justify-content:center;color:#fff;">
+                                    <i class="fas fa-car" style="font-size:3rem"></i>
+                                </div>
+                            }
+
+                            @if (u.DiscountPercentage.HasValue && u.DiscountPercentage.Value > 0)
+                            {
+                                <span class="badge badge-discount">-@u.DiscountPercentage.Value.ToString("N0")%</span>
+                            }
+                        </div>
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title no-overlap" title="@u.VehicleName">@u.VehicleName</h5>
+                            <div class="text-muted mb-2 no-overlap" title="@u.Model @u.Variant">@u.Model @u.Variant</div>
+                            <div class="mb-2">
+                                @if (u.DiscountPercentage.HasValue && u.DiscountPercentage.Value > 0)
+                                {
+                                    <div>
+                                        <small class="text-muted text-decoration-line-through" style="font-size: 0.8rem; opacity: 0.7;">₱@u.Price.ToString("N2")</small>
+                                    </div>
+                                }
+                                <div class="fw-bold" style="font-size:1.1rem;">₱@finalPrice.ToString("N2")</div>
+                            </div>
+                            <div class="mt-auto d-grid gap-2">
+                                <a href="/Customer/VehicleDetails/@u.Id" class="btn btn-outline-primary">
+                                    <i class="fas fa-eye"></i> View Details
+                                </a>
+                                <button type="button" class="btn btn-primary" onclick="addToCart(@u.Id)">
+                                    <i class="fas fa-cart-plus"></i> Add to Cart
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="card shadow-sm border-0">
+            <div class="card-body text-center py-5">
+                <div style="font-size:4rem; color:#ccc;">
+                    <i class="fas fa-car"></i>
+                </div>
+                <h4 class="text-muted">No vehicles available.</h4>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Error Modal (Centered) -->
+<div class="modal fade" id="browseErrorModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-exclamation-triangle text-warning"></i> Action Not Allowed</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="browseErrorModalBody">
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+ </div>
+
+@section Scripts {
+    <script>
+        function addToCart(unitId) {
+            fetch('/Cart/AddToCart', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                },
+                body: JSON.stringify({ unitId: unitId, quantity: 1 })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data?.success) {
+                    const alert = document.createElement('div');
+                    alert.className = 'alert alert-success alert-dismissible fade show';
+                    alert.role = 'alert';
+                    alert.innerHTML = '<i class="fas fa-check-circle"></i> Added to cart.<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+                    document.querySelector('.main-content')?.prepend(alert);
+                } else {
+                    const msg = data?.message || 'You can only add vehicles from the same company. Remove items from your cart to add from a different company.';
+                    const body = document.getElementById('browseErrorModalBody');
+                    body.textContent = msg;
+                    const em = new bootstrap.Modal(document.getElementById('browseErrorModal'));
+                    em.show();
+                }
+            });
+        }
+    </script>
+}
+

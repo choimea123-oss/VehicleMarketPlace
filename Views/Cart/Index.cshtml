@@ -1,0 +1,355 @@
+@model FinalWebSite.Models.Cart
+
+@{ 
+    ViewData["Title"] = "Shopping Cart";
+    var culture = new System.Globalization.CultureInfo("en-PH");
+    
+    // Helper functions
+    string formatPrice(decimal amount) {
+        if (amount % 1 == 0) {
+            return "₱" + amount.ToString("N0", culture);
+        } else {
+            return "₱" + amount.ToString("N2", culture);
+        }
+    }
+    
+    string formatSummaryAmount(decimal amount) {
+        if (amount % 1 == 0) {
+            return "₱" + amount.ToString("N0", culture);
+        } else {
+            return "₱" + amount.ToString("N2", culture);
+        }
+    }
+    
+    decimal subtotalBase = 0m;
+    decimal totalDiscount = 0m;
+    // Precompute bottom add-ons once to avoid nested Razor blocks later
+    var bottomAddOns = (Model != null && Model.CartItems != null)
+        ? Model.CartItems.FirstOrDefault()?.Unit?.Owner?.AddOns?.Where(a => a.IsActive).ToList()
+        : null;
+    // Aggregate current add-ons already applied in cart items and total quantity
+    decimal totalAddOnsExisting = 0m;
+    int totalQty = 0;
+    if (Model != null && Model.CartItems != null)
+    {
+        foreach (var it in Model.CartItems)
+        {
+            var baseUnit = it.Unit.FinalPrice > 0 ? it.Unit.FinalPrice : it.Unit.Price;
+            subtotalBase += baseUnit * it.Quantity;
+            totalQty += it.Quantity;
+            if (!string.IsNullOrEmpty(it.AddOnsJson))
+            {
+                try
+                {
+                    var doc = System.Text.Json.JsonDocument.Parse(it.AddOnsJson);
+                    foreach (var elem in doc.RootElement.EnumerateArray())
+                    {
+                        if (elem.TryGetProperty("Price", out var p))
+                        {
+                            // Do NOT multiply add-ons by quantity; add-ons are per-cart
+                            totalAddOnsExisting += (decimal)p.GetDouble();
+                        }
+                    }
+                }
+                catch { }
+            }
+            if (it.Unit.FinalPrice > 0 && it.Unit.Price > it.Unit.FinalPrice)
+            {
+                totalDiscount += (it.Unit.Price - it.Unit.FinalPrice) * it.Quantity;
+            }
+        }
+    }
+    var grandTotal = subtotalBase + totalAddOnsExisting;
+    var autoPartial = grandTotal / 2m;
+    var remaining = grandTotal - autoPartial;
+}
+
+<h1 class="mb-3">Shopping Cart</h1>
+
+<form id="afForm">@Html.AntiForgeryToken()</form>
+
+<style>
+    .cart-card { border: 0; box-shadow: 0 8px 24px rgba(0,0,0,.08); border-radius: 12px; }
+    .cart-table thead th { background: #0f172a; color: #fff; border: 0; }
+    .addon-card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 12px; cursor: pointer; transition: all .2s ease; display: flex; align-items: center; gap: 10px; }
+    .addon-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.08); }
+    .addon-card input { width: 18px; height: 18px; }
+    .summary-card { border-radius: 12px; border: 0; box-shadow: 0 8px 24px rgba(0,0,0,.08); }
+    .summary-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; }
+    .summary-row strong { font-weight: 700; }
+    .summary-total { font-size: 1.25rem; font-weight: 800; }
+    .badge-free { background: #16a34a; }
+    .badge-price { background: #334155; }
+    .img-thumb { width: 100px; height: 70px; object-fit: cover; border-radius: 8px; }
+    .btn-clear { background: #ef4444; border: none; }
+    .btn-clear:hover { background: #dc2626; }
+    .btn-checkout { background: #0ea5e9; border: none; }
+    .btn-checkout:hover { background: #0284c7; }
+</style>
+
+@if (Model.CartItems.Any())
+{
+    <div class="card cart-card mb-4">
+    <table class="table cart-table mb-0">
+        <thead>
+            <tr>
+                <th></th>
+                <th>Vehicle</th>
+                <th>Quantity</th>
+                <th>Unit Price</th>
+                <th>Subtotal</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model.CartItems)
+            {
+                var imageUrl = !string.IsNullOrEmpty(item.Unit.ImageUrls) 
+                    ? item.Unit.ImageUrls.Split(',')[0] 
+                    : "/images/placeholder-vehicle.png";
+                
+                <tr>
+                    <td><img src="@imageUrl" alt="@item.Unit.VehicleName" class="img-thumb" /></td>
+                    <td>
+                        <div>
+                            <strong>@item.Unit.VehicleName</strong>
+                            @if (item.Unit.DiscountType == "Percentage" && item.Unit.DiscountPercentage.HasValue && item.Unit.DiscountPercentage.Value > 0)
+                            {
+                                <div><span class="badge bg-danger"><i class="fas fa-percent"></i> @item.Unit.DiscountPercentage.Value.ToString("N0")% OFF</span></div>
+                            }
+                        </div>
+                    </td>
+                    <td>
+                        <input type="number" value="@item.Quantity" min="1" class="form-control" onchange="updateCartItem(@item.CartItemId, this.value)" />
+                    </td>
+                    <td>
+                        @if (item.Unit.Price > item.UnitPrice) {
+                            <div><span class="text-decoration-line-through text-muted">@formatPrice(item.Unit.Price)</span></div>
+                        }
+                        <strong>@formatPrice(item.UnitPrice)</strong>
+                    </td>
+                    <td id="row-subtotal-@item.CartItemId"><strong>@formatPrice(item.Subtotal)</strong></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    </div>
+
+    <div class="row g-4 align-items-start">
+        <div class="col-md-6 d-flex gap-2">
+            <button class="btn btn-clear text-white" onclick="clearCart()"><i class="fas fa-trash"></i> Clear Cart</button>
+        </div>
+        <div class="col-md-6">
+            <div class="card summary-card p-3">
+                <div class="summary-row"><span>Subtotal</span><span id="sum-subtotal" class="text-primary">@formatSummaryAmount(subtotalBase)</span></div>
+                <div class="summary-row"><span>Add-ons</span><span id="sum-addons" class="text-info">@formatSummaryAmount(totalAddOnsExisting)</span></div>
+                @if (totalDiscount > 0)
+                {
+                    <div class="summary-row"><span>Total Discount</span><span id="sum-discount" class="text-success">-@formatSummaryAmount(totalDiscount)</span></div>
+                }
+                <hr class="my-2" />
+                <div class="summary-row summary-total"><span><strong>Grand Total</strong></span><span id="sum-grand" class="text-success"><strong>@formatSummaryAmount(grandTotal)</strong></span></div>
+                <div class="summary-row"><span>Automatic Partial Payment</span><span id="sum-partial" class="text-secondary">@formatSummaryAmount(autoPartial)</span></div>
+                <div class="summary-row"><span>Remaining Balance</span><span id="sum-remaining" class="text-warning">@formatSummaryAmount(remaining)</span></div>
+                <div class="text-end mt-3">
+                    <button class="btn btn-checkout text-white" onclick="confirmCheckout(grandTotal)"><i class="fas fa-credit-card"></i> Proceed to Checkout</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (bottomAddOns != null && bottomAddOns.Any())
+    {
+        <div class="card cart-card mt-4">
+            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                <div>
+                    <strong><i class="fas fa-boxes"></i> Available Add-ons</strong>
+                    <span class="text-muted ms-2">Select multiple add-ons to apply to your cart items</span>
+                </div>
+                <div>
+                    <span class="badge bg-info">Selected Add-ons Total: <span id="selected-addons-total">₱0.00</span></span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    @foreach (var ao in bottomAddOns)
+                    {
+                        <div class="col-md-4 col-lg-3">
+                            <label class="addon-card w-100" for="bottom-ao-@ao.AddOnId" style="cursor:pointer;">
+                                <input type="checkbox" id="bottom-ao-@ao.AddOnId" value="@ao.AddOnId">
+                                <div class="d-flex flex-column w-100">
+                                    <div class="ratio ratio-16x9 mb-2" style="border-radius:10px; overflow:hidden; background:#f8f9fa;">
+                                        <img src="@(!string.IsNullOrWhiteSpace(ao.ImageUrl) ? ao.ImageUrl : "/images/placeholder-addon.png")" alt="@ao.Name" style="object-fit:cover; width:100%; height:100%;" />
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <strong>@ao.Name</strong>
+                                        <span class="badge @(ao.Price == 0 ? "badge-free" : "badge-price")">@(ao.Price == 0 ? "FREE" : $"₱{ao.Price.ToString("N2")}")</span>
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(ao.Description))
+                                    {
+                                        <div class="text-muted small mt-1">@ao.Description</div>
+                                    }
+                                </div>
+                            </label>
+                        </div>
+                    }
+                </div>
+                <div class="text-end mt-3">
+                    <button class="btn btn-outline-primary" onclick="applyBottomAddOns()"><i class="fas fa-save"></i> Apply Selected Add-ons</button>
+                </div>
+            </div>
+        </div>
+    }
+}
+else
+{
+    <p>Your cart is empty.</p>
+}
+
+@section Scripts {
+    <script>
+        const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+        let subtotalBase = parseFloat('@subtotalBase.ToString(System.Globalization.CultureInfo.InvariantCulture)');
+        let existingAddOnsTotal = parseFloat('@totalAddOnsExisting.ToString(System.Globalization.CultureInfo.InvariantCulture)');
+        let grandTotal = parseFloat('@grandTotal.ToString(System.Globalization.CultureInfo.InvariantCulture)');
+        let totalQty = parseInt('@totalQty');
+        let selectedAddOns = [];
+        const cartItemIds = [
+            @if (Model?.CartItems != null)
+            {
+                foreach (var it in Model.CartItems)
+                {
+                    @: @it.CartItemId,
+                }
+            }
+        ];
+        const addOnPriceMap = {
+            @if (bottomAddOns != null)
+            {
+                foreach (var a in bottomAddOns)
+                {
+                    @: '@a.AddOnId': @a.Price.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                }
+            }
+        };
+
+        function money(n){ return Number(n||0).toLocaleString('en-PH', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+        function recalcSummary() {
+            // Prospective add-ons are NOT multiplied by quantity (per-cart)
+            const selSum = selectedAddOns.reduce((sum, id) => sum + (parseFloat(addOnPriceMap[id]) || 0), 0);
+            const total = subtotalBase + selSum;
+            const autoPartial = total / 2.0;
+            const remaining = Math.max(total - autoPartial, 0);
+            document.getElementById('sum-subtotal').textContent = `₱${money(subtotalBase)}`;
+            document.getElementById('sum-addons').textContent = `₱${money(selSum)}`;
+            document.getElementById('selected-addons-total') && (document.getElementById('selected-addons-total').textContent = `₱${money(selSum)}`);
+            document.getElementById('sum-grand').textContent = `₱${money(total)}`;
+            document.getElementById('sum-partial').textContent = `₱${money(autoPartial)}`;
+            document.getElementById('sum-remaining').textContent = `₱${money(remaining)}`;
+        }
+        // Initialize summary to reflect existing persisted add-ons total
+        (function initExisting(){
+            const total = subtotalBase + existingAddOnsTotal;
+            const autoPartial = total / 2.0;
+            const remaining = Math.max(total - autoPartial, 0);
+            document.getElementById('sum-subtotal').textContent = `₱${money(subtotalBase)}`;
+            document.getElementById('sum-addons').textContent = `₱${money(existingAddOnsTotal)}`;
+            document.getElementById('sum-grand').textContent = `₱${money(total)}`;
+            document.getElementById('sum-partial').textContent = `₱${money(autoPartial)}`;
+            document.getElementById('sum-remaining').textContent = `₱${money(remaining)}`;
+        })();
+
+        // Hook up add-on checkboxes
+        (function initAddonCheckboxes(){
+            document.querySelectorAll('label.addon-card input[type="checkbox"]').forEach(cb => {
+                cb.addEventListener('change', function(){
+                    const id = this.value;
+                    if (this.checked) {
+                        if (!selectedAddOns.includes(id)) selectedAddOns.push(id);
+                    } else {
+                        selectedAddOns = selectedAddOns.filter(x => x !== id);
+                    }
+                    recalcSummary();
+                });
+            });
+        })();
+
+        function updateCartItem(cartItemId, quantity) {
+            fetch('/Cart/Update', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': token
+                },
+                body: JSON.stringify({ cartItemId, quantity }),
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                }
+            });
+        }
+
+
+        function clearCart() {
+            if (confirm('Are you sure you want to clear your cart?')) {
+                fetch('/Cart/Clear', {
+                    method: 'POST',
+                    headers: { 'RequestVerificationToken': token }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        location.reload();
+                    }
+                });
+            }
+        }
+
+        function applyBottomAddOns(){
+            if (selectedAddOns.length === 0){
+                alert('Please select at least one add-on.');
+                return;
+            }
+            const ids = selectedAddOns.map(x => parseInt(x));
+            const requests = cartItemIds.map(id => fetch(`/Cart/UpdateAddOns?cartItemId=${id}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': token
+                },
+                body: JSON.stringify(ids)
+            }).then(r => r.ok ? r.json() : Promise.reject(r.statusText)));
+            Promise.allSettled(requests).then(results => {
+                const anyFail = results.some(r => r.status === 'rejected' || (r.value && r.value.success === false));
+                if (anyFail){
+                    alert('Some items failed to update add-ons.');
+                }
+                location.reload();
+            });
+        }
+
+        // Direct full payment checkout
+        function confirmCheckout(paymentAmount){
+            const amt = Math.max(0, Number(paymentAmount) || 0);
+            fetch('/Checkout/CreateTransaction', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': token
+                },
+                body: JSON.stringify({ cartCheckout: true, partialPayment: amt })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ Checkout successful! The owner will contact you soon.');
+                    window.location.href = '/Customer/Index';
+                } else {
+                    alert(data.message || 'Checkout failed.');
+                }
+            });
+        }
+    </script>
+}
+

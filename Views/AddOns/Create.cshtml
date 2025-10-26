@@ -1,0 +1,117 @@
+@model FinalWebSite.Models.AddOn
+
+@{
+    ViewData["Title"] = "Create Add-on";
+}
+
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-xl-7">
+            <div class="card shadow-lg border-0 create-card">
+                <div class="card-header py-3 bg-light d-flex align-items-center justify-content-between">
+                    <h5 class="m-0 font-weight-bold text-dark"><i class="fas fa-puzzle-piece"></i> Create Add-on</h5>
+                    <a asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left"></i> Back</a>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="Create" enctype="multipart/form-data">
+                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="Name" class="form-label">Name</label>
+                                <input asp-for="Name" class="form-control" placeholder="e.g. Free floor mats" required />
+                                <span asp-validation-for="Name" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Price" class="form-label">Price</label>
+                                <input asp-for="Price" class="form-control" type="text" inputmode="decimal" placeholder="0.00" required data-format-currency="true" />
+                                <span asp-validation-for="Price" class="text-danger"></span>
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="Description" class="form-label">Description</label>
+                                <textarea asp-for="Description" class="form-control" rows="3" placeholder="Short description"></textarea>
+                                <span asp-validation-for="Description" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="imageFile">Image</label>
+                                <input type="file" class="form-control" id="imageFile" name="imageFile" accept="image/*" />
+                                <div class="form-text">Optional. JPG/PNG up to ~5MB.</div>
+                            </div>
+                            <div class="col-md-6 d-flex align-items-end">
+                                <div class="form-check">
+                                    <input class="form-check-input" asp-for="IsActive" id="isActive" />
+                                    <label class="form-check-label" for="isActive">Active</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <div id="imagePreview" class="addon-image-preview d-none">
+                                    <img id="previewImg" src="#" alt="Preview" class="img-fluid rounded" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2 mt-4">
+                            <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Create</button>
+                            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .create-card { transition: transform .2s ease, box-shadow .2s ease; }
+    .create-card:hover { transform: translateY(-2px); box-shadow: 0 1rem 2rem rgba(0,0,0,.15)!important; }
+    .addon-image-preview { border: 1px dashed #ccc; padding: 12px; text-align: center; background: #f8f9fa; }
+    .addon-image-preview img { max-height: 220px; object-fit: contain; }
+</style>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.getElementById('imageFile')?.addEventListener('change', function (e) {
+            const file = e.target.files?.[0];
+            const previewWrap = document.getElementById('imagePreview');
+            const img = document.getElementById('previewImg');
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = function (ev) {
+                    img.src = ev.target.result;
+                    previewWrap.classList.remove('d-none');
+                };
+                reader.readAsDataURL(file);
+            } else {
+                img.src = '#';
+                previewWrap.classList.add('d-none');
+            }
+        });
+
+        // Currency formatting with commas while typing
+        function formatCurrencyInput(el) {
+            const raw = el.value.replace(/,/g, '');
+            if (raw === '') { return; }
+            const num = Number(raw);
+            if (!isNaN(num)) {
+                el.value = num.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+        }
+        document.querySelectorAll('[data-format-currency="true"]').forEach(el => {
+            el.addEventListener('input', () => formatCurrencyInput(el));
+            // initialize if model has value
+            formatCurrencyInput(el);
+        });
+
+        // Sanitize on submit: convert to plain number (no commas)
+        document.querySelector('form[asp-action="Create"]').addEventListener('submit', (e) => {
+            const priceEl = document.querySelector('input[name="Price"]');
+            if (priceEl) {
+                priceEl.value = priceEl.value.replace(/,/g, '');
+            }
+        });
+    </script>
+}

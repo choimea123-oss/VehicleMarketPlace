@@ -1,0 +1,279 @@
+@model IEnumerable<FinalWebSite.Models.AuditLog>
+
+@{
+    ViewData["Title"] = "Audit Logs";
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2 class="text-gradient-primary">
+                <i class="fas fa-clipboard-list"></i> Audit Logs
+            </h2>
+            <p class="text-muted">Track all system activities and changes</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <button class="btn btn-primary" onclick="exportToCSV('auditTable', 'audit_logs.csv')">
+                <i class="fas fa-download"></i> Export Logs
+            </button>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="stat-card primary">
+                <div class="stat-icon">
+                    <i class="fas fa-list"></i>
+                </div>
+                <div class="stat-value">@(Model?.Count() ?? 0)</div>
+                <div class="stat-label">Total Logs</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card success">
+                <div class="stat-icon">
+                    <i class="fas fa-calendar-day"></i>
+                </div>
+                <div class="stat-value">@(Model?.Count(l => l.CreatedAt.Date == DateTime.Today) ?? 0)</div>
+                <div class="stat-label">Today's Activities</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card warning">
+                <div class="stat-icon">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-value">@(Model?.Select(l => l.UserId).Distinct().Count() ?? 0)</div>
+                <div class="stat-label">Active Users</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card danger">
+                <div class="stat-icon">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <div class="stat-value">@(Model?.Count(l => l.Action.Contains("Delete") || l.Action.Contains("Reject")) ?? 0)</div>
+                <div class="stat-label">Critical Actions</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <input type="text" class="form-control" id="searchInput" placeholder="Search by action or details...">
+                        </div>
+                        <div class="col-md-3">
+                            <select class="form-select" id="actionFilter">
+                                <option value="">All Actions</option>
+                                <option value="Login">Login</option>
+                                <option value="Register">Register</option>
+                                <option value="Create">Create</option>
+                                <option value="Update">Update</option>
+                                <option value="Delete">Delete</option>
+                                <option value="Verify">Verify</option>
+                                <option value="Reject">Reject</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <select class="form-select" id="dateFilter">
+                                <option value="">All Time</option>
+                                <option value="today">Today</option>
+                                <option value="week">This Week</option>
+                                <option value="month">This Month</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <button class="btn btn-secondary w-100" onclick="clearFilters()">
+                                <i class="fas fa-redo"></i> Reset
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (Model != null && Model.Any())
+    {
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow-lg border-0">
+                    <div class="card-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                        <h5 class="mb-0">
+                            <i class="fas fa-history"></i> Activity Timeline
+                        </h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0" id="auditTable">
+                                <thead>
+                                    <tr>
+                                        <th>Timestamp</th>
+                                        <th>User</th>
+                                        <th>Action</th>
+                                        <th>Details</th>
+                                        <th>IP Address</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var log in Model.OrderByDescending(l => l.CreatedAt))
+                                    {
+                                        var actionClass = log.Action.Contains("Delete") || log.Action.Contains("Reject") ? "danger" :
+                                                         log.Action.Contains("Create") || log.Action.Contains("Verify") ? "success" :
+                                                         log.Action.Contains("Update") ? "warning" : "info";
+                                        
+                                        <tr class="audit-row" 
+                                            data-action="@log.Action.ToLower()"
+                                            data-date="@log.CreatedAt.ToString("yyyy-MM-dd")"
+                                            data-details="@log.Details?.ToLower()">
+                                            <td>
+                                                <strong>@log.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy")</strong><br>
+                                                <small class="text-muted">@log.CreatedAt.ToLocalTime().ToString("hh:mm:ss tt")</small>
+                                            </td>
+                                            <td>
+                                                <i class="fas fa-user-circle text-primary"></i>
+                                                <strong>User #@log.UserId</strong>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-@actionClass">
+                                                    @if (log.Action.Contains("Delete"))
+                                                    {
+                                                        <i class="fas fa-trash"></i>
+                                                    }
+                                                    else if (log.Action.Contains("Create"))
+                                                    {
+                                                        <i class="fas fa-plus"></i>
+                                                    }
+                                                    else if (log.Action.Contains("Update"))
+                                                    {
+                                                        <i class="fas fa-edit"></i>
+                                                    }
+                                                    else if (log.Action.Contains("Login"))
+                                                    {
+                                                        <i class="fas fa-sign-in-alt"></i>
+                                                    }
+                                                    else if (log.Action.Contains("Verify"))
+                                                    {
+                                                        <i class="fas fa-check"></i>
+                                                    }
+                                                    else if (log.Action.Contains("Reject"))
+                                                    {
+                                                        <i class="fas fa-times"></i>
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="fas fa-info-circle"></i>
+                                                    }
+                                                    @log.Action
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <small>@(log.Details ?? "No details available")</small>
+                                            </td>
+                                            <td>
+                                                <small class="text-muted">
+                                                    <i class="fas fa-network-wired"></i> 
+                                                    @(log.IpAddress ?? "N/A")
+                                                </small>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow-lg border-0">
+                    <div class="card-body text-center py-5">
+                        <div style="font-size: 5rem; color: #ccc; margin-bottom: 20px;">
+                            <i class="fas fa-clipboard-list"></i>
+                        </div>
+                        <h3 class="text-muted">No Audit Logs</h3>
+                        <p class="text-muted">System activities will be logged here.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        const searchInput = document.getElementById('searchInput');
+        const actionFilter = document.getElementById('actionFilter');
+        const dateFilter = document.getElementById('dateFilter');
+        const auditRows = document.querySelectorAll('.audit-row');
+
+        function filterLogs() {
+            const searchTerm = searchInput.value.toLowerCase();
+            const actionValue = actionFilter.value.toLowerCase();
+            const dateValue = dateFilter.value;
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            auditRows.forEach(row => {
+                const action = row.dataset.action;
+                const details = row.dataset.details || '';
+                const logDate = new Date(row.dataset.date);
+
+                const matchesSearch = !searchTerm || action.includes(searchTerm) || details.includes(searchTerm);
+                const matchesAction = !actionValue || action.includes(actionValue);
+                
+                let matchesDate = true;
+                if (dateValue === 'today') {
+                    matchesDate = logDate.getTime() === today.getTime();
+                } else if (dateValue === 'week') {
+                    const weekAgo = new Date(today);
+                    weekAgo.setDate(weekAgo.getDate() - 7);
+                    matchesDate = logDate >= weekAgo;
+                } else if (dateValue === 'month') {
+                    const monthAgo = new Date(today);
+                    monthAgo.setMonth(monthAgo.getMonth() - 1);
+                    matchesDate = logDate >= monthAgo;
+                }
+
+                row.style.display = (matchesSearch && matchesAction && matchesDate) ? '' : 'none';
+            });
+        }
+
+        searchInput.addEventListener('input', filterLogs);
+        actionFilter.addEventListener('change', filterLogs);
+        dateFilter.addEventListener('change', filterLogs);
+
+        function clearFilters() {
+            searchInput.value = '';
+            actionFilter.value = '';
+            dateFilter.value = '';
+            filterLogs();
+        }
+
+        // Animate rows on load
+        document.addEventListener('DOMContentLoaded', function() {
+            auditRows.forEach((row, index) => {
+                row.style.opacity = '0';
+                row.style.transform = 'translateX(-20px)';
+                
+                setTimeout(() => {
+                    row.style.transition = 'all 0.3s ease';
+                    row.style.opacity = '1';
+                    row.style.transform = 'translateX(0)';
+                }, index * 30);
+            });
+        });
+    </script>
+}

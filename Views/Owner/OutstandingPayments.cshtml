@@ -1,0 +1,119 @@
+@model IEnumerable<FinalWebSite.Models.Commission>
+
+@{
+    ViewData["Title"] = "Outstanding Commissions";
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-0 text-gray-800">
+                        <i class="fas fa-hand-holding-usd"></i> Outstanding Commissions
+                    </h1>
+                    <p class="text-muted">View all unpaid commissions</p>
+                </div>
+                <a href="/Owner/Dashboard" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-6 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Total Outstanding
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                ₱@((Model != null ? Model.Sum(c => c.CommissionAmount) : 0m).ToString("N2"))
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-peso-sign fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-6 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Pending Commissions
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                @((Model != null ? Model.Count() : 0).ToString("N0"))
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-clock fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Commissions Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header py-3 bg-dark text-light">
+                    <h6 class="m-0 font-weight-bold">
+                        <i class="fas fa-table"></i> Outstanding Commissions
+                    </h6>
+                </div>
+                <div class="card-body">
+                    @if (Model != null && Model.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-striped table-hover" id="commissionsTable" width="100%" cellspacing="0">
+                                <thead>
+                                    <tr>
+                                        <th>Owner</th>
+                                        <th>Vehicle</th>
+                                        <th>Total Price</th>
+                                        <th>Commission (%)</th>
+                                        <th>Commission Amount</th>
+                                        <th>Created At</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var commission in Model)
+                                    {
+                                        <tr>
+                                            <td>@commission.Owner?.Name</td>
+                                            <td>@commission.Sale?.Unit?.VehicleName</td>
+                                            <td>₱@((commission.Sale?.TotalAmount ?? 0m).ToString("N2"))</td>
+                                            <td>@commission.CommissionPercentage.ToString("N0")%</td>
+                                            <td>₱@commission.CommissionAmount.ToString("N2")</td>
+                                            <td>@commission.CreatedAt.ToString("MMM dd, yyyy")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                            <h5 class="text-gray-500">All caught up!</h5>
+                            <p class="text-gray-400">You have no outstanding commissions at this time.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

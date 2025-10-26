@@ -1,0 +1,350 @@
+@model IEnumerable<FinalWebSite.Models.Unit>
+
+@{
+    ViewData["Title"] = "Search Vehicles";
+    var searchQuery = ViewBag.SearchQuery as string;
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="text-gradient-primary">
+                <i class="fas fa-search"></i> Search Vehicles
+            </h2>
+            <p class="text-muted">Find your perfect vehicle across all companies</p>
+        </div>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-lg border-0" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <div class="card-body p-4 text-white">
+                    <form method="get" asp-action="Search" asp-controller="Customer">
+                        <div class="row g-3 align-items-center">
+                            <div class="col-lg-8">
+                                <input type="text" name="query" class="form-control form-control-lg" 
+                                       placeholder="Search by name, chassis or engine..." 
+                                       value="@searchQuery" autofocus />
+                            </div>
+                            <div class="col-lg-2">
+                                @{ var bySel = (ViewBag.By as string ?? string.Empty).ToLower(); }
+                                <select name="by" class="form-select form-select-lg">
+                                    @if (string.IsNullOrEmpty(bySel)) { <option value="" selected>All Fields</option> } else { <option value="">All Fields</option> }
+                                    @if (bySel == "name") { <option value="name" selected>Name / Model</option> } else { <option value="name">Name / Model</option> }
+                                    @if (bySel == "chassis") { <option value="chassis" selected>Chassis</option> } else { <option value="chassis">Chassis</option> }
+                                    @if (bySel == "engine") { <option value="engine" selected>Engine</option> } else { <option value="engine">Engine</option> }
+                                </select>
+                            </div>
+                            <div class="col-lg-2">
+                                <button type="submit" class="btn btn-light btn-lg w-100">
+                                    <i class="fas fa-search"></i> Search
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Advanced Filters -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-header" style="background: #f8f9fa;">
+                    <h6 class="mb-0">
+                        <i class="fas fa-filter"></i> Advanced Filters
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Price Range</label>
+                            <select class="form-select" id="priceFilter">
+                                <option value="">All Prices</option>
+                                <option value="0-500000">Under ₱500,000</option>
+                                <option value="500000-1000000">₱500,000 - ₱1,000,000</option>
+                                <option value="1000000-2000000">₱1,000,000 - ₱2,000,000</option>
+                                <option value="2000000-999999999">Above ₱2,000,000</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Fuel Type</label>
+                            <select class="form-select" id="fuelFilter">
+                                <option value="">All Fuel Types</option>
+                                <option value="Gasoline">Gasoline</option>
+                                <option value="Diesel">Diesel</option>
+                                <option value="Electric">Electric</option>
+                                <option value="Hybrid">Hybrid</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Transmission</label>
+                            <select class="form-select" id="transmissionFilter">
+                                <option value="">All Transmissions</option>
+                                <option value="Manual">Manual</option>
+                                <option value="Automatic">Automatic</option>
+                                <option value="CVT">CVT</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Sort By</label>
+                            <select class="form-select" id="sortSelect">
+                                <option value="relevance">Relevance</option>
+                                <option value="price-low">Price: Low to High</option>
+                                <option value="price-high">Price: High to Low</option>
+                                <option value="year">Year: Newest First</option>
+                                <option value="name">Name: A to Z</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(searchQuery))
+    {
+        <div class="row mb-3">
+            <div class="col-12">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i> 
+                    Showing results for: <strong>"@searchQuery"</strong>
+                    @if (Model != null && Model.Any())
+                    {
+                        <span>- Found <strong>@Model.Count()</strong> vehicle(s)</span>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (Model != null && Model.Any())
+    {
+        <div class="row g-4" id="vehicleGrid">
+            @foreach (var unit in Model)
+            {
+                <div class="col-md-6 col-lg-4 vehicle-item" 
+                     data-name="@unit.VehicleName.ToLower()" 
+                     data-price="@unit.Price"
+                     data-year="@unit.Year"
+                     data-fuel="@unit.FuelType?.ToLower()"
+                     data-transmission="@unit.Transmission?.ToLower()">
+                    <div class="vehicle-card">
+                        @if (!string.IsNullOrEmpty(unit.ImageUrls))
+                        {
+                            var firstImage = unit.ImageUrls.Split(',').FirstOrDefault();
+                            <img src="@firstImage" alt="@unit.VehicleName" style="cursor: pointer;" onclick="window.location.href='/Customer/VehicleDetails/@unit.Id'" />
+                        }
+                        else
+                        {
+                            <div style="width: 100%; height: 250px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-size: 3rem; cursor: pointer;" onclick="window.location.href='/Customer/VehicleDetails/@unit.Id'">
+                                <i class="fas fa-car"></i>
+                            </div>
+                        }
+                        
+                        <div class="card-body">
+                            <div class="mb-2">
+                                <small class="text-muted">
+                                    <i class="fas fa-building"></i> @unit.Company?.Name
+                                </small>
+                            </div>
+                            
+                            <h5 class="card-title">@unit.VehicleName</h5>
+                            <p class="text-muted mb-2">
+                                <strong>@unit.Model</strong> @unit.Variant
+                            </p>
+                            
+                            <div class="vehicle-price mb-3">₱@unit.Price.ToString("N2")</div>
+                            
+                            <div class="row text-center mb-3">
+                                <div class="col-4">
+                                    <small class="text-muted">
+                                        <i class="fas fa-calendar"></i><br>
+                                        @unit.Year
+                                    </small>
+                                </div>
+                                <div class="col-4">
+                                    <small class="text-muted">
+                                        <i class="fas fa-gas-pump"></i><br>
+                                        @unit.FuelType
+                                    </small>
+                                </div>
+                                <div class="col-4">
+                                    <small class="text-muted">
+                                        <i class="fas fa-cog"></i><br>
+                                        @unit.Transmission
+                                    </small>
+                                </div>
+                            </div>
+                            
+                            @if (unit.StockLevel > 0)
+                            {
+                                <span class="badge bg-success mb-3">
+                                    <i class="fas fa-check-circle"></i> Available
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger mb-3">
+                                    <i class="fas fa-times-circle"></i> Out of Stock
+                                </span>
+                            }
+                            
+                            <div class="d-grid gap-2">
+                                <a href="/Customer/VehicleDetails/@unit.Id" class="btn btn-primary">
+                                    <i class="fas fa-eye"></i> View Details
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+        
+        <div id="noResults" class="text-center py-5" style="display: none;">
+            <div style="font-size: 5rem; color: #ccc; margin-bottom: 20px;">
+                <i class="fas fa-filter"></i>
+            </div>
+            <h4 class="text-muted">No vehicles match your filters</h4>
+            <p class="text-muted">Try adjusting your filter criteria</p>
+        </div>
+    }
+    else if (!string.IsNullOrEmpty(searchQuery))
+    {
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow-lg border-0">
+                    <div class="card-body text-center py-5">
+                        <div style="font-size: 5rem; color: #ccc; margin-bottom: 20px;">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        <h3 class="text-muted">No Results Found</h3>
+                        <p class="text-muted">We couldn't find any vehicles matching "<strong>@searchQuery</strong>"</p>
+                        <p class="text-muted">Try different keywords or browse all companies</p>
+                        <a href="/Customer/Index" class="btn btn-primary mt-3">
+                            <i class="fas fa-building"></i> Browse All Companies
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow-lg border-0">
+                    <div class="card-body text-center py-5">
+                        <div style="font-size: 5rem; color: #ccc; margin-bottom: 20px;">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        <h3 class="text-muted">Start Your Search</h3>
+                        <p class="text-muted">Enter keywords to find your perfect vehicle</p>
+                        <div class="mt-4">
+                            <h6 class="text-muted mb-3">Popular Searches:</h6>
+                            <div class="d-flex flex-wrap justify-content-center gap-2">
+                                <a href="/Customer/Search?query=Toyota" class="btn btn-outline-primary btn-sm">Toyota</a>
+                                <a href="/Customer/Search?query=Honda" class="btn btn-outline-primary btn-sm">Honda</a>
+                                <a href="/Customer/Search?query=SUV" class="btn btn-outline-primary btn-sm">SUV</a>
+                                <a href="/Customer/Search?query=Sedan" class="btn btn-outline-primary btn-sm">Sedan</a>
+                                <a href="/Customer/Search?query=2024" class="btn btn-outline-primary btn-sm">2024</a>
+                                <a href="/Customer/Search?query=Automatic" class="btn btn-outline-primary btn-sm">Automatic</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        const priceFilter = document.getElementById('priceFilter');
+        const fuelFilter = document.getElementById('fuelFilter');
+        const transmissionFilter = document.getElementById('transmissionFilter');
+        const sortSelect = document.getElementById('sortSelect');
+        const vehicleItems = document.querySelectorAll('.vehicle-item');
+        const noResults = document.getElementById('noResults');
+
+        function filterAndSort() {
+            const priceRange = priceFilter.value.split('-');
+            const fuelValue = fuelFilter.value.toLowerCase();
+            const transmissionValue = transmissionFilter.value.toLowerCase();
+            const sortValue = sortSelect.value;
+
+            let visibleItems = [];
+
+            vehicleItems.forEach(item => {
+                const price = parseFloat(item.dataset.price);
+                const fuel = item.dataset.fuel || '';
+                const transmission = item.dataset.transmission || '';
+
+                let matchesPrice = true;
+                if (priceRange.length === 2) {
+                    const minPrice = parseFloat(priceRange[0]);
+                    const maxPrice = parseFloat(priceRange[1]);
+                    matchesPrice = price >= minPrice && price <= maxPrice;
+                }
+
+                const matchesFuel = !fuelValue || fuel === fuelValue;
+                const matchesTransmission = !transmissionValue || transmission === transmissionValue;
+
+                if (matchesPrice && matchesFuel && matchesTransmission) {
+                    item.style.display = '';
+                    visibleItems.push(item);
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+
+            // Sort visible items
+            const grid = document.getElementById('vehicleGrid');
+            if (grid) {
+                visibleItems.sort((a, b) => {
+                    switch(sortValue) {
+                        case 'name':
+                            return a.dataset.name.localeCompare(b.dataset.name);
+                        case 'price-low':
+                            return parseFloat(a.dataset.price) - parseFloat(b.dataset.price);
+                        case 'price-high':
+                            return parseFloat(b.dataset.price) - parseFloat(a.dataset.price);
+                        case 'year':
+                            return parseInt(b.dataset.year) - parseInt(a.dataset.year);
+                        default:
+                            return 0;
+                    }
+                });
+
+                visibleItems.forEach(item => grid.appendChild(item));
+            }
+
+            if (noResults) {
+                noResults.style.display = visibleItems.length === 0 ? 'block' : 'none';
+            }
+        }
+
+        priceFilter.addEventListener('change', filterAndSort);
+        fuelFilter.addEventListener('change', filterAndSort);
+        transmissionFilter.addEventListener('change', filterAndSort);
+        sortSelect.addEventListener('change', filterAndSort);
+
+        // Animate cards on load
+        document.addEventListener('DOMContentLoaded', function() {
+            const cards = document.querySelectorAll('.vehicle-card');
+            cards.forEach((card, index) => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(20px)';
+                
+                setTimeout(() => {
+                    card.style.transition = 'all 0.5s ease';
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                }, index * 50);
+            });
+        });
+    </script>
+}

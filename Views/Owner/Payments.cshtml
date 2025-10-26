@@ -1,0 +1,125 @@
+@model IEnumerable<FinalWebSite.Models.Payment>
+
+@{
+    ViewData["Title"] = "Payment History";
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2 class="text-gradient-primary">
+                <i class="fas fa-money-bill-wave"></i> Payment History
+            </h2>
+            <p class="text-muted">View all payments</p>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="stat-card primary">
+                <div class="stat-icon">
+                    <i class="fas fa-receipt"></i>
+                </div>
+                <div class="stat-value">@(Model?.Count() ?? 0)</div>
+                <div class="stat-label">Total Payments</div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="stat-card success">
+                <div class="stat-icon">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="stat-value">₱@(Model?.Sum(p => p.AmountPaid).ToString("N2") ?? "0.00")</div>
+                <div class="stat-label">Total Received</div>
+            </div>
+        </div>
+    </div>
+
+    @if (Model != null && Model.Any())
+    {
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow-lg border-0">
+                    <div class="card-header" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white;">
+                        <h5 class="mb-0">
+                            <i class="fas fa-list"></i> Payment Records
+                        </h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Vehicle</th>
+                                        <th>Amount Paid</th>
+                                        <th>Type</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var payment in Model.OrderByDescending(p => p.PaymentDate))
+                                    {
+                                        <tr>
+                                            <td>
+                                                <small>@payment.PaymentDate.ToString("MMM dd, yyyy")</small><br>
+                                                <small class="text-muted">@payment.PaymentDate.ToString("hh:mm tt")</small>
+                                            </td>
+                                            <td>
+                                                <strong>@payment.Sale?.Unit?.VehicleName</strong><br>
+                                                <small class="text-muted">@payment.Sale?.Unit?.Model</small>
+                                            </td>
+                                            <td>
+                                                <strong class="text-success">₱@payment.AmountPaid.ToString("N2")</strong>
+                                            </td>
+                                            <td>
+                                                @if (payment.IsFullPayment)
+                                                {
+                                                    <span class="badge bg-success">
+                                                        <i class="fas fa-check-circle"></i> Full
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-warning">
+                                                        <i class="fas fa-clock"></i> Partial
+                                                    </span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <a href="/Owner/Receipts/@payment.Sale?.Receipt?.Id" class="btn btn-sm btn-primary">
+                                                    <i class="fas fa-receipt"></i> View Receipt
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow-lg border-0">
+                    <div class="card-body text-center py-5">
+                        <div style="font-size: 5rem; color: #ccc; margin-bottom: 20px;">
+                            <i class="fas fa-receipt"></i>
+                        </div>
+                        <h3 class="text-muted">No Payments Yet</h3>
+                        <p class="text-muted">Payment records will appear here once you receive payments.</p>
+                        <a href="/Owner/Dashboard" class="btn btn-primary mt-3">
+                            <i class="fas fa-arrow-left"></i> Back to Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

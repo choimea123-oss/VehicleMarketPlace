@@ -1,0 +1,103 @@
+@model FinalWebSite.Models.Company
+
+@{
+    ViewData["Title"] = "Company Details";
+}
+
+<h1>Company Details</h1>
+
+<div>
+    <h4>@Model.Name</h4>
+    <hr />
+    <dl class="row">
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.Name)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.Name)
+        </dd>
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.Address)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.Address)
+        </dd>
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.Description)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.Description)
+        </dd>
+    </dl>
+</div>
+
+<h2>Vehicles</h2>
+
+<div class="row g-2 align-items-center mb-3">
+    <div class="col-md-6">
+        <input class="form-control" id="searchBox" placeholder="Search vehicles (name, model, variant)" />
+    </div>
+    <div class="col-md-3">
+        <select class="form-select" id="categorySelect">
+            <option value="">All Categories</option>
+            <option value="new">New</option>
+            <option value="used">Used</option>
+            <option value="SUV">SUV</option>
+            <option value="Sedan">Sedan</option>
+            <option value="PriceRanges<=1000000">≤ ₱1,000,000</option>
+        </select>
+    </div>
+    <div class="col-md-3">
+        <div class="btn-group w-100" role="group" aria-label="Category filters">
+            <button class="btn btn-outline-primary" data-cat="">All</button>
+            <button class="btn btn-outline-primary" data-cat="new">New</button>
+            <button class="btn btn-outline-primary" data-cat="used">Used</button>
+        </div>
+    </div>
+    </div>
+
+<div id="vehicleGrid">
+    @await Html.PartialAsync("_VehicleGrid", Model.Units)
+    </div>
+
+<div>
+    <a asp-action="Edit" asp-route-id="@Model.Id">Edit</a> |
+    <a asp-action="Index">Back to List</a>
+</div>
+
+@section Scripts {
+<script>
+    const gridEl = document.getElementById('vehicleGrid');
+    const searchEl = document.getElementById('searchBox');
+    const catSelect = document.getElementById('categorySelect');
+    let currentCat = '';
+    let currentQuery = '';
+
+    function loadVehicles() {
+        const url = `/Companies/Vehicles/@Model.Id?category=${encodeURIComponent(currentCat||'')}&query=${encodeURIComponent(currentQuery||'')}`;
+        fetch(url)
+          .then(r => r.text())
+          .then(html => { gridEl.innerHTML = html; });
+    }
+
+    document.querySelectorAll('[data-cat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            currentCat = btn.getAttribute('data-cat') || '';
+            catSelect.value = currentCat;
+            loadVehicles();
+        });
+    });
+
+    catSelect.addEventListener('change', () => {
+        currentCat = catSelect.value || '';
+        loadVehicles();
+    });
+
+    let debounce;
+    searchEl.addEventListener('input', () => {
+        currentQuery = searchEl.value || '';
+        clearTimeout(debounce);
+        debounce = setTimeout(loadVehicles, 250);
+    });
+</script>
+}

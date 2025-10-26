@@ -1,0 +1,116 @@
+@model IEnumerable<FinalWebSite.Models.Commission>
+
+@{
+    ViewData["Title"] = "Manage Commissions";
+}
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="text-gradient-primary">
+                <i class="fas fa-hand-holding-usd"></i> Manage Commissions
+            </h2>
+            <p class="text-muted">View and manage all commission records</p>
+        </div>
+    </div>
+
+    <!-- Commission List -->
+    <div class="card shadow-lg border-0">
+        <div class="card-body">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Owner</th>
+                        <th>Vehicle</th>
+                        <th>Total Price</th>
+                        <th>Commission (%)</th>
+                        <th>Commission Amount</th>
+                        <th>Status</th>
+                        <th>Created At</th>
+                        <th>Paid At</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var commission in Model)
+                        {
+                            <tr>
+                                <td>@commission.Owner?.Name</td>
+                                <td>@commission.Sale?.Unit?.VehicleName</td>
+                                <td>@commission.Sale?.TotalAmount.ToString("C", new System.Globalization.CultureInfo("en-PH"))</td>
+                                <td>@commission.CommissionPercentage.ToString("0")%</td>
+                                <td>@commission.CommissionAmount.ToString("C", new System.Globalization.CultureInfo("en-PH"))</td>
+                                <td>
+                                    @if (commission.IsPaid)
+                                    {
+                                        <span class="badge bg-success">Paid</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning">Unpaid</span>
+                                    }
+                                </td>
+                                <td>@commission.CreatedAt.ToString("MMM dd, yyyy")</td>
+                                <td>@(commission.PaidAt?.ToString("MMM dd, yyyy") ?? "N/A")</td>
+                                <td>
+                                    @if (!commission.IsPaid)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-primary" onclick="showMarkAsPaidModal(@commission.CommissionId)">
+                                            <i class="fas fa-check"></i> Mark as Paid
+                                        </button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="9" class="text-center">
+                                <div class="py-5">
+                                    <i class="fas fa-hand-holding-usd fa-3x text-muted"></i>
+                                    <h4 class="mt-3">No commission records found</h4>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Mark as Paid Modal -->
+<div class="modal fade" id="markAsPaidModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Mark Commission as Paid</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" asp-action="MarkCommissionPaid" asp-controller="Admin">
+                <div class="modal-body">
+                    <input type="hidden" name="commissionId" id="commissionId" />
+                    <p>Are you sure you want to mark this commission as paid?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Mark as Paid</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function showMarkAsPaidModal(commissionId) {
+            document.getElementById('commissionId').value = commissionId;
+            const modal = new bootstrap.Modal(document.getElementById('markAsPaidModal'));
+            modal.show();
+        }
+    </script>
+}

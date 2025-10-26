@@ -1,0 +1,50 @@
+@{
+    ViewData["Title"] = "Edit Profile";
+    var userType = Context.Session.GetString("UserType");
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-7">
+            <div class="card shadow border-0">
+                <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-user-edit"></i> Edit Profile</h5>
+                    <a href="/Account/Profile" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left"></i> Back</a>
+                </div>
+                <div class="card-body">
+                    <form method="post" asp-action="EditProfile" enctype="multipart/form-data">
+                        @Html.AntiForgeryToken()
+                        @if (userType == "Owner")
+                        {
+                            <div class="mb-3">
+                                <label class="form-label" for="avatar">Avatar</label>
+                                <input type="file" class="form-control" id="avatar" name="avatar" accept="image/*" />
+                                <div class="form-text">Upload a new profile image (JPG/PNG).</div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label" for="fbPageLink"><i class="fab fa-facebook"></i> Facebook Page Link</label>
+                                <input type="url" class="form-control" id="fbPageLink" name="fbPageLink" value="@((Model as FinalWebSite.Models.OwnerProfile)?.FbPageLink)" placeholder="https://facebook.com/yourpage" />
+                            </div>
+                        }
+                        <div class="mb-3">
+                            <label class="form-label" for="name">Full Name</label>
+                            <input type="text" class="form-control" id="name" name="name" value="@((userType=="Owner") ? (Model as FinalWebSite.Models.OwnerProfile)?.Name : (Model as FinalWebSite.Models.Customer)?.Name)" required />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="phone">Phone</label>
+                            <input type="text" class="form-control" id="phone" name="phone" value="@((userType=="Owner") ? (Model as FinalWebSite.Models.OwnerProfile)?.Phone : (Model as FinalWebSite.Models.Customer)?.Phone)" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="address">Address</label>
+                            <input type="text" class="form-control" id="address" name="address" value="@((userType=="Owner") ? (Model as FinalWebSite.Models.OwnerProfile)?.Company?.Address : (Model as FinalWebSite.Models.Customer)?.Address)" />
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save</button>
+                            <a href="/Account/Profile" class="btn btn-outline-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
